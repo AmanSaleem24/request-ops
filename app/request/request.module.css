@@ -1,0 +1,367 @@
+.page {
+  flex: 1;
+  min-height: 100vh;
+  background: #f4f7f5;
+  color: #17302c;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.shell {
+  width: min(1180px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 32px 0 72px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #244a42;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.brandMark {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 10px;
+  background: #236a59;
+  color: white;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.78fr) minmax(0, 1.5fr);
+  gap: clamp(30px, 6vw, 88px);
+  align-items: start;
+  margin-top: clamp(48px, 8vw, 108px);
+}
+
+.intro {
+  padding-top: 36px;
+}
+
+.eyebrow {
+  margin: 0 0 15px;
+  color: #29816d;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.17em;
+}
+
+.intro h1,
+.successCard h1 {
+  max-width: 470px;
+  margin: 0;
+  font-size: clamp(2.6rem, 4vw, 4.2rem);
+  font-weight: 700;
+  line-height: 1.09;
+  letter-spacing: -0.055em;
+}
+
+.intro > p:not(.eyebrow) {
+  max-width: 375px;
+  margin: 24px 0 0;
+  color: #5d716b;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.introNote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 45px;
+  color: #60736d;
+  font-size: 13px;
+}
+
+.noteDot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: #44ab8c;
+  box-shadow: 0 0 0 4px #dcefe7;
+}
+
+.formCard,
+.successCard {
+  border: 1px solid #e3eae5;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 18px 52px rgba(22, 58, 47, 0.06);
+}
+
+.formCard {
+  padding: clamp(24px, 3.5vw, 44px);
+}
+
+.formHeading {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: end;
+  margin-bottom: 32px;
+  padding-bottom: 25px;
+  border-bottom: 1px solid #e9efeb;
+}
+
+.formHeading .eyebrow {
+  margin-bottom: 10px;
+}
+
+.formHeading h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.formHeading > span {
+  color: #81918b;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 23px 20px;
+}
+
+.field {
+  min-width: 0;
+}
+
+.fullWidth {
+  grid-column: 1 / -1;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 9px;
+  color: #2c423d;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.field label span {
+  color: #83948d;
+  font-weight: 400;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid #d9e3dc;
+  border-radius: 9px;
+  background: #fff;
+  color: #17302c;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+
+.field textarea {
+  min-height: 102px;
+  resize: vertical;
+}
+
+.field input::placeholder,
+.field textarea::placeholder,
+.field select:invalid {
+  color: #9aa8a0;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: #29816d;
+  box-shadow: 0 0 0 3px rgba(41, 129, 109, 0.13);
+}
+
+.field [aria-invalid="true"] {
+  border-color: #c34f4f;
+}
+
+.fieldError,
+.fieldHint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.fieldError {
+  color: #ac3232;
+}
+
+.fieldHint {
+  color: #83948d;
+}
+
+.submitError {
+  margin: 22px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #f1c4c4;
+  border-radius: 9px;
+  background: #fff3f3;
+  color: #8f2c2c;
+  font-size: 13px;
+}
+
+.formFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  margin-top: 34px;
+  padding-top: 24px;
+  border-top: 1px solid #e9efeb;
+}
+
+.formFooter p {
+  max-width: 250px;
+  margin: 0;
+  color: #83948d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.submitButton,
+.secondaryButton {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 9px;
+  background: #236a59;
+  color: white;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background 120ms;
+}
+
+.submitButton:hover:not(:disabled),
+.secondaryButton:hover {
+  background: #17513f;
+}
+
+.submitButton:focus-visible,
+.secondaryButton:focus-visible {
+  outline: 3px solid #89cdb5;
+  outline-offset: 3px;
+}
+
+.submitButton:disabled {
+  cursor: wait;
+  opacity: 0.68;
+}
+
+.successCard {
+  width: min(100%, 620px);
+  margin: clamp(48px, 8vw, 108px) auto 0;
+  padding: clamp(30px, 5vw, 60px);
+}
+
+.successIcon {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e3f3eb;
+  color: #236a59;
+  font-size: 27px;
+}
+
+.successCard .lead {
+  margin: 20px 0 30px;
+  color: #60736d;
+  line-height: 1.6;
+}
+
+.reference {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 30px;
+  padding: 18px;
+  border: 1px solid #dce9e0;
+  border-radius: 10px;
+  background: #f7faf8;
+  overflow-wrap: anywhere;
+}
+
+.reference span {
+  color: #60736d;
+  font-size: 12px;
+}
+
+.reference strong {
+  font-size: 15px;
+}
+
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr;
+    margin-top: 48px;
+    gap: 34px;
+  }
+
+  .intro {
+    padding-top: 0;
+  }
+
+  .introNote {
+    margin-top: 25px;
+  }
+}
+
+@media (max-width: 520px) {
+  .shell {
+    width: min(100% - 28px, 1180px);
+    padding-top: 20px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .formHeading,
+  .formFooter {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .formHeading > span {
+    white-space: normal;
+  }
+
+  .submitButton {
+    width: 100%;
+  }
+}
