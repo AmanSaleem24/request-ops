@@ -1,0 +1,121 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RequestStatus {
+  NEW
+  CONTACTED
+  MATCHED
+  CLOSED
+}
+
+enum ServiceType {
+  PLUMBING
+  ELECTRICAL
+  CLEANING
+  AC_REPAIR
+}
+
+enum Language {
+  ENGLISH
+  HINDI
+}
+
+model Request {
+  id            String      @id @default(uuid()) @db.Uuid
+  name          String      @db.VarChar(100)
+  phone         String      @db.VarChar(20)
+  serviceType   ServiceType
+  city          String      @db.VarChar(100)
+  area          String      @db.VarChar(150)
+  preferredDate DateTime    @db.Date
+  language      Language
+  notes         String?     @db.Text
+
+  status RequestStatus @default(NEW)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assignments  Assignment[]
+  statusEvents StatusEvent[]
+
+  @@index([status, createdAt])
+  @@index([serviceType])
+  @@index([city, area])
+  @@index([phone])
+}
+
+model Provider {
+  id          String      @id @default(uuid()) @db.Uuid
+  name        String      @db.VarChar(100)
+  phone       String      @db.VarChar(20)
+  serviceType ServiceType
+  city        String      @db.VarChar(100)
+  area        String      @db.VarChar(150)
+  language    Language
+  isActive    Boolean     @default(true)
+
+  createdAt DateTime @default(now())
+
+  assignments Assignment[]
+
+  @@index([serviceType, city])
+}
+
+model Staff {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @db.Text
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  assignments  Assignment[]
+  statusEvents StatusEvent[]
+}
+
+model Assignment {
+  id String @id @default(uuid()) @db.Uuid
+
+  requestId  String @db.Uuid
+  providerId String @db.Uuid
+
+  assignedById String   @db.Uuid
+  assignedAt   DateTime @default(now())
+
+  request    Request  @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  provider   Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  assignedBy Staff    @relation(fields: [assignedById], references: [id], onDelete: Restrict)
+
+  @@index([requestId, assignedAt])
+  @@index([providerId])
+  @@index([assignedById])
+}
+
+model StatusEvent {
+  id String @id @default(uuid()) @db.Uuid
+
+  requestId  String         @db.Uuid
+  fromStatus RequestStatus?
+  toStatus   RequestStatus
+
+  changedById String?  @db.Uuid
+  createdAt   DateTime @default(now())
+
+  request   Request @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  changedBy Staff?  @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([requestId, createdAt])
+  @@index([changedById])
+}
