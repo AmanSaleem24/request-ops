@@ -1,5 +1,25 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Database seed
+
+Use Node.js 24 or newer for the TypeScript seed script. Set these values in `.env`:
+
+```dotenv
+DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/mydb
+SEED_STAFF_EMAIL=ops@example.com
+SEED_STAFF_PASSWORD=choose-a-password-with-at-least-12-characters
+```
+
+Apply the migration, then seed the database:
+
+```bash
+npm ci
+npx prisma migrate deploy
+npx prisma db seed
+```
+
+The seed creates one staff account, four providers, and three sample requests with initial status events. Running it again does not duplicate or overwrite existing records. The staff password is hashed with scrypt and is set only when the account is first created; changing the seed environment variable later does not reset it.
+
 ## Getting Started
 
 First, run the development server:
