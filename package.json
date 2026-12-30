@@ -9,9 +9,12 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test --test-isolation=none tests/*.test.ts",
+    "staff:provision": "node scripts/provision-staff.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
+    "@clerk/backend": "^3.18.1",
+    "@clerk/nextjs": "^7.9.4",
     "@hookform/resolvers": "^7.1.1",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
