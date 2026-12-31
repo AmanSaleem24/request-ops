@@ -122,6 +122,7 @@ function RequestTable({
               <div><dt className="text-slate-500">Language</dt><dd className="mt-0.5 text-slate-900">{label(request.language)}</dd></div>
             </dl>
             <p className="mt-4 break-all border-t border-slate-100 pt-3 font-mono text-xs text-slate-500">{request.id}</p>
+            <Link href={`/staff/requests/${request.id}`} className="mt-3 inline-block text-sm font-semibold text-emerald-700 underline underline-offset-2">View details for {request.name}</Link>
           </li>
         ))}
       </ul>
@@ -145,6 +146,7 @@ function RequestTable({
                 <p className="font-semibold text-slate-900">{request.name}</p>
                 <p className="mt-1 text-slate-600">{request.phone}</p>
                 <p className="mt-2 max-w-48 break-all font-mono text-xs text-slate-500">{request.id}</p>
+                <Link href={`/staff/requests/${request.id}`} className="mt-2 inline-block font-semibold text-emerald-700 underline underline-offset-2">View details<span className="sr-only"> for {request.name}</span></Link>
               </td>
               <td className="px-5 py-4 text-slate-800">{label(request.serviceType)}<span className="mt-1 block text-xs text-slate-500">{label(request.language)}</span></td>
               <td className="px-5 py-4 text-slate-800">{request.area}<span className="mt-1 block text-xs text-slate-500">{request.city}</span></td>
