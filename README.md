@@ -53,3 +53,10 @@ npm run build
 Database tests require a migrated, dedicated test database with both URLs and the provisioned runtime role. They verify actual role permissions, rollback, and concurrent assignment/status operations. Never run fixture tests against production. For manual checks, submit a request while signed out; direct GETs under `/api/staff` must return `401`. A signed-in unapproved or inactive user must get `403`. An approved user can view the list/detail, assign an active matching provider, then move `NEW → CONTACTED → MATCHED → CLOSED`; matching requires an assignment, and CLOSED denies another assignment. Cross-origin mutations and unexpected body fields must fail. Check the unified timeline after each action and confirm failed actions add no audit row.
 
 See [DECISIONS.md](DECISIONS.md) for the transaction and security decisions.
+
+## Submission deliverables
+
+- Repository URL: https://github.com/AmanSaleem24/request-ops (configured `origin`; public access and whether local changes have been pushed were not verified). This repository contains migrations, seed data, tests, README, and DECISIONS.
+- Live deployment URL: **pending**. Deployment was not performed in this verification; use the production setup above. If deployment fails, record the provider-specific reason and retain the local run steps.
+- Walkthrough recording URL: **pending**. Record 3–5 minutes showing public form, saved request ID, login, console, provider assignment, status change, and visible audit entry. Point out client/server validation and `requireStaff()`.
+- Actual time spent: **pending from project owner**; see DECISIONS.md. Optional stretch goals have not been implemented.

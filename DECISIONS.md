@@ -1,5 +1,14 @@
 # Provider assignment decisions
 
+## Project and delivery decisions
+
+- Next.js App Router keeps the public form, staff pages, and protected API handlers in one TypeScript application. Prisma provides typed relational queries and migrations; Clerk handles login while the Staff table remains the approval source.
+- OpenAI Codex was used as a coding assistant for implementation, debugging, testing, and documentation. The submitted developer should review and be able to explain the code and decisions. Original-work provenance still needs the owner's confirmation.
+- Time spent: **not tracked in the repository; the project owner must enter their actual total before submission.** An estimate from commit timestamps would not measure hands-on work.
+- The original assignment's optional dashboard, duplicate warning, language-ranked provider suggestion, public rate limit/bot guard, CSV export, and calendar view remain unimplemented. They are outside the core and this final audit did not add them.
+- PostgreSQL `CHECK` constraints for required request/provider text and non-repeated status events live in a manual migration because Prisma's schema does not express them. Application validation still provides customer-friendly messages; database checks protect direct writes.
+- The production build uses Next.js's supported `--webpack` flag. The default Turbopack build repeatedly failed in this execution environment while attempting to bind a local port during CSS processing; the webpack build completed. This is a build-tool workaround, not an application feature.
+
 - Assignments are allowed while a request is `NEW`, `CONTACTED`, or `MATCHED`. Assignment does not change its status; the separate status workflow owns transitions.
 - A repeated assignment to the current provider returns `409 ALREADY_ASSIGNED` and creates no row. Returning to an earlier provider after a different assignment creates a new history row.
 - `Assignment` is append-only. The current provider is the last row ordered by `assignedAt`, then `id`. The transaction sets `assignedAt` from the database clock after acquiring locks and makes it at least one millisecond later than the preceding assignment for that request. This keeps that ordering consistent with successful assignment order.
