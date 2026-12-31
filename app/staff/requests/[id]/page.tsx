@@ -3,9 +3,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { findStaffRequest } from "@/lib/find-staff-request";
+import { findEligibleProviders } from "@/lib/find-eligible-providers";
+import { getProtectedEligibleProviders, type ProviderOption } from "@/lib/eligible-providers";
 import { requireStaff } from "@/lib/require-staff";
 import { StaffAuthorizationError } from "@/lib/staff-authorization";
 import { getProtectedRequestDetail, type StaffRequestDetail } from "@/lib/staff-request-detail";
+import { buildRequestActivity, type RequestActivity } from "@/lib/request-activity";
+import AssignmentForm from "./assignment-form";
 
 export const metadata: Metadata = { title: "Request details | Staff console" };
 
@@ -34,7 +38,46 @@ function Field({ term, children }: { term: string; children: React.ReactNode }) 
   return <div className="min-w-0"><dt className="text-sm text-slate-500">{term}</dt><dd className="mt-1 break-words text-sm font-medium text-slate-900">{children}</dd></div>;
 }
 
-function Detail({ detail }: { detail: StaffRequestDetail }) {
+function ActivityItem({ activity }: { activity: RequestActivity }) {
+  const isAssignment = activity.kind === "assignment";
+  const title = isAssignment
+    ? activity.action === "assigned" ? "Provider assigned" : "Provider reassigned"
+    : activity.isCreation ? "Request created" : activity.fromStatus ? "Status changed" : "Status set";
+  const detail = isAssignment
+    ? `${activity.providerName} · ${label(activity.serviceType)} · ${activity.area}, ${activity.city} · ${label(activity.language)}`
+    : activity.isCreation ? `Started as ${label(activity.toStatus)}`
+      : activity.fromStatus ? `${label(activity.fromStatus)} → ${label(activity.toStatus)}`
+        : `Set to ${label(activity.toStatus)}`;
+  return (
+    <li className="flex gap-3 py-3.5">
+      <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${isAssignment ? "bg-emerald-500" : "bg-sky-500"}`} />
+      <div className="min-w-0 flex-1 sm:flex sm:items-start sm:justify-between sm:gap-5">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-slate-900">{title}</p>
+          <p className="mt-0.5 break-words text-sm text-slate-700">{detail}</p>
+          <p className="mt-0.5 text-xs text-slate-500">{activity.actorEmail ?? "System"}</p>
+        </div>
+        <time dateTime={activity.occurredAt} className="mt-1 block shrink-0 text-xs text-slate-500 sm:mt-0">{instant(activity.occurredAt)}</time>
+      </div>
+    </li>
+  );
+}
+
+function ActivityTimeline({ detail }: { detail: StaffRequestDetail }) {
+  const activities = buildRequestActivity(detail);
+  return (
+    <section aria-labelledby="timeline-heading" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <h2 id="timeline-heading" className="text-xl font-semibold text-slate-900">Activity timeline</h2>
+      {activities.length === 0 ? <p className="mt-4 text-sm text-slate-600">No activity recorded yet.</p> : (
+        <ol className="mt-3 divide-y divide-slate-100" aria-label="Request activity, newest first">
+          {activities.map((activity) => <ActivityItem key={`${activity.kind}:${activity.id}`} activity={activity} />)}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function Detail({ detail, providers }: { detail: StaffRequestDetail; providers: ProviderOption[] }) {
   const current = detail.currentAssignment;
   return (
     <div className="space-y-6">
@@ -60,56 +103,45 @@ function Detail({ detail }: { detail: StaffRequestDetail }) {
       </section>
 
       <section aria-labelledby="assignment-heading" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-        <h2 id="assignment-heading" className="text-xl font-semibold text-slate-900">Provider assignments</h2>
+        <h2 id="assignment-heading" className="text-xl font-semibold text-slate-900">Provider assignment</h2>
         {current ? (
-          <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Current assigned provider</p>
-            <p className="mt-1 font-semibold text-slate-900">{current.provider.name}</p>
-            <p className="mt-1 text-sm text-slate-700">{label(current.provider.serviceType)} · {current.provider.area}, {current.provider.city}</p>
+          <div className="mt-4 border-l-2 border-emerald-500 pl-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Current provider</p>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <p className="font-semibold text-slate-900">{current.provider.name}</p>
+              {!current.provider.isActive && <span className="text-xs font-medium text-amber-700">Inactive</span>}
+              <a href={`tel:${current.provider.phone}`} className="text-sm text-emerald-700 underline underline-offset-2">{current.provider.phone}</a>
+            </div>
+            <p className="mt-1 text-sm text-slate-600">{label(current.provider.serviceType)} · {current.provider.area}, {current.provider.city} · {label(current.provider.language)}</p>
           </div>
-        ) : <p className="mt-4 text-sm text-slate-600">No provider assigned yet.</p>}
-        {detail.assignments.length > 0 && (
-          <ol className="mt-5 divide-y divide-slate-200 border-t border-slate-200">
-            {detail.assignments.map((assignment) => (
-              <li key={assignment.id} className="py-4 text-sm">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <p className="font-semibold text-slate-900">{assignment.provider.name}{assignment.id === current?.id ? " · Current" : ""}</p>
-                  <time dateTime={assignment.assignedAt} className="text-slate-600">{instant(assignment.assignedAt)}</time>
-                </div>
-                <p className="mt-1 text-slate-700">{label(assignment.provider.serviceType)} · {assignment.provider.area}, {assignment.provider.city} · {label(assignment.provider.language)}</p>
-                <p className="mt-1 text-slate-600">Phone: {assignment.provider.phone} · {assignment.provider.isActive ? "Active" : "Inactive"}</p>
-                <p className="mt-1 text-slate-600">Assigned by {assignment.assignedBy.email}</p>
-              </li>
-            ))}
-          </ol>
-        )}
+        ) : <p className="mt-4 text-sm text-slate-600">{detail.status === "CLOSED" ? "No provider assigned." : "Unassigned. Choose an active provider below."}</p>}
+        <AssignmentForm
+          requestId={detail.id}
+          currentProviderId={current?.provider.id ?? null}
+          serviceType={detail.serviceType}
+          closed={detail.status === "CLOSED"}
+          providers={providers}
+        />
       </section>
 
-      <section aria-labelledby="timeline-heading" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-        <h2 id="timeline-heading" className="text-xl font-semibold text-slate-900">Status timeline</h2>
-        {detail.statusEvents.length === 0 ? <p className="mt-4 text-sm text-slate-600">No status events recorded.</p> : (
-          <ol className="mt-5 divide-y divide-slate-200 border-t border-slate-200">
-            {detail.statusEvents.map((event) => (
-              <li key={event.id} className="py-4 text-sm">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <p className="font-semibold text-slate-900">{event.fromStatus ? `${label(event.fromStatus)} → ${label(event.toStatus)}` : `Created as ${label(event.toStatus)}`}</p>
-                  <time dateTime={event.createdAt} className="text-slate-600">{instant(event.createdAt)}</time>
-                </div>
-                <p className="mt-1 text-slate-600">{event.changedBy ? `Changed by ${event.changedBy.email}` : "System created"}</p>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+      <ActivityTimeline detail={detail} />
     </div>
   );
 }
 
 async function RequestContent({ params }: { params: Promise<{ id: string }> }) {
   let result;
+  let providers: ProviderOption[] = [];
   try {
     const { id } = await params;
     result = await getProtectedRequestDetail(id, requireStaff, findStaffRequest);
+    if (result.kind === "ok" && result.detail.status !== "CLOSED") {
+      providers = await getProtectedEligibleProviders(
+        result.detail,
+        requireStaff,
+        findEligibleProviders,
+      );
+    }
   } catch (error) {
     if (error instanceof StaffAuthorizationError) {
       if (error.status === 401) redirect("/staff/sign-in");
@@ -118,7 +150,7 @@ async function RequestContent({ params }: { params: Promise<{ id: string }> }) {
     throw error;
   }
   if (result.kind !== "ok") notFound();
-  return <Detail detail={result.detail} />;
+  return <Detail detail={result.detail} providers={providers} />;
 }
 
 export default function StaffRequestPage({ params }: PageProps<"/staff/requests/[id]">) {

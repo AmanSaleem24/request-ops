@@ -1,0 +1,8 @@
+# Provider assignment decisions
+
+- Assignments are allowed while a request is `NEW`, `CONTACTED`, or `MATCHED`. Assignment does not change its status; the separate status workflow owns transitions.
+- A repeated assignment to the current provider returns `409 ALREADY_ASSIGNED` and creates no row. Returning to an earlier provider after a different assignment creates a new history row.
+- `Assignment` is append-only. The current provider is the last row ordered by `assignedAt`, then `id`. The transaction sets `assignedAt` from the database clock after acquiring locks and makes it at least one millisecond later than the preceding assignment for that request. This keeps that ordering consistent with successful assignment order.
+- Assignment transactions lock the `Request` row with `FOR UPDATE`, then the `Provider` row with `FOR SHARE`. They recheck status, active state, and service type under those locks before insertion. An ordinary PostgreSQL `UPDATE` to close the request or deactivate the provider conflicts with these locks and must wait. Future status endpoints should use a database transaction and read their business preconditions under a request row lock as well.
+- The provider picker is populated server-side only after staff authorization. It shows active providers for the request service, with matching area and city first. Location is a preference, not an eligibility rule. The API repeats every eligibility check because page state may be stale.
+- No schema migration is needed. PostgreSQL row locks and the existing foreign keys provide the required consistency for this task. Database users with direct write privileges still need operational controls outside this application.
