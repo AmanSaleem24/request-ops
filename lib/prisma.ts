@@ -1,6 +1,7 @@
 import "server-only";
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { postgresStream } from "@/lib/pg-stream";
 
 const appDatabaseUrl = process.env.APP_DATABASE_URL;
 if (!appDatabaseUrl) {
@@ -9,6 +10,7 @@ if (!appDatabaseUrl) {
 
 const adapter = new PrismaPg({
   connectionString: appDatabaseUrl,
+  stream: postgresStream(appDatabaseUrl),
 });
 
 const globalForPrisma = globalThis as unknown as {

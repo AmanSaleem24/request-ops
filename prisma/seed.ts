@@ -1,6 +1,7 @@
 import { config } from "dotenv";
 import { randomBytes, scryptSync } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { postgresStream } from "../lib/pg-stream.ts";
 import {
   Language,
   PrismaClient,
@@ -31,7 +32,7 @@ if (staffPassword.length < 12) {
   throw new Error("SEED_STAFF_PASSWORD must be at least 12 characters");
 }
 
-const adapter = new PrismaPg({ connectionString });
+const adapter = new PrismaPg({ connectionString, stream: postgresStream(connectionString) });
 const prisma = new PrismaClient({ adapter });
 
 function hashPassword(password: string): string {
@@ -152,7 +153,7 @@ async function main(): Promise<void> {
         },
       });
     }
-  });
+  }, { maxWait: 30_000, timeout: 30_000 });
 
   console.log("Seeded 1 staff account, 4 providers, and 3 sample requests.");
 }

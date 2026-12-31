@@ -6,6 +6,7 @@ import { PrismaClient } from "../generated/prisma/client.ts";
 import { assignProviderInTransaction } from "../lib/assign-provider.ts";
 import { createPublicRequest } from "../lib/create-public-request.ts";
 import { requestDetailSelect } from "../lib/staff-request-detail.ts";
+import { staffRequestWhere } from "../lib/staff-request-query.ts";
 import { transitionRequestStatusInTransaction } from "../lib/transition-request-status.ts";
 
 test("restricted PostgreSQL runtime role permits workflows but denies privileged writes", {
@@ -40,6 +41,10 @@ test("restricted PostgreSQL runtime role permits workflows but denies privileged
       id: providerId, name: "Security test provider", phone: "9000000000",
       serviceType: "PLUMBING", city: "Mumbai", area: "Andheri", language: "HINDI",
     } });
+    await assert.rejects(admin.provider.create({ data: {
+      name: "   ", phone: "9000000000", serviceType: "PLUMBING",
+      city: "Mumbai", area: "Andheri", language: "HINDI",
+    } }));
     assert.deepEqual(await app.staff.findUnique({
       where: { clerkUserId: `user_${staffId}` },
       select: { id: true, email: true, isActive: true },
@@ -54,6 +59,19 @@ test("restricted PostgreSQL runtime role permits workflows but denies privileged
     const created = await app.request.findUniqueOrThrow({ where: { id: requestId }, select: requestDetailSelect });
     assert.equal(created.status, "NEW");
     assert.deepEqual(created.statusEvents.map((event) => event.toStatus), ["NEW"]);
+    const matchingArea = await app.request.findMany({
+      where: { id: requestId, ...staffRequestWhere({ page: 1, area: "andheri" }) },
+      select: { id: true },
+    });
+    assert.deepEqual(matchingArea.map((row) => row.id), [requestId]);
+    const otherArea = await app.request.findMany({
+      where: { id: requestId, ...staffRequestWhere({ page: 1, area: "Baner" }) },
+      select: { id: true },
+    });
+    assert.deepEqual(otherArea, []);
+    await assert.rejects(app.statusEvent.create({ data: {
+      requestId, fromStatus: "NEW", toStatus: "NEW", changedById: staffId,
+    } }));
 
     await app.$transaction((tx) => transitionRequestStatusInTransaction(tx, {
       requestId: requestId!, status: "CONTACTED", staffId,

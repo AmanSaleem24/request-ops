@@ -1,5 +1,6 @@
 import { createClerkClient } from "@clerk/backend";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { postgresStream } from "../lib/pg-stream.ts";
 import { config } from "dotenv";
 import { PrismaClient } from "../generated/prisma/client.ts";
 
@@ -18,7 +19,7 @@ const clerkUserId = requiredEnvironmentVariable("CLERK_USER_ID");
 
 const clerk = createClerkClient({ secretKey });
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: databaseUrl }),
+  adapter: new PrismaPg({ connectionString: databaseUrl, stream: postgresStream(databaseUrl) }),
 });
 
 async function main(): Promise<void> {

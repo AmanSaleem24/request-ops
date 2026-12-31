@@ -1,5 +1,6 @@
 import { config } from "dotenv";
 import pg from "pg";
+import { postgresStream } from "../lib/pg-stream.ts";
 
 config({ path: ".env.admin", quiet: true });
 config({ path: ".env", quiet: true });
@@ -36,7 +37,10 @@ if (adminUrl.username === runtimeUrl.username) {
 
 const role = quotedIdentifier(roleName);
 const database = quotedIdentifier(decodeURIComponent(adminUrl.pathname.slice(1)));
-const client = new pg.Client({ connectionString: adminUrl.toString() });
+const client = new pg.Client({
+  connectionString: adminUrl.toString(),
+  stream: postgresStream(adminUrl.toString()),
+});
 
 async function main() {
   await client.connect();
