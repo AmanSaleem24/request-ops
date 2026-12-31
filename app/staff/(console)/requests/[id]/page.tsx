@@ -9,6 +9,8 @@ import { requireStaff } from "@/lib/require-staff";
 import { StaffAuthorizationError } from "@/lib/staff-authorization";
 import { getProtectedRequestDetail } from "@/lib/staff-request-detail";
 import RequestDetailView from "./request-detail-view";
+import { DetailContentSkeleton } from "@/components/skeletons";
+import styles from "@/components/prototype.module.css";
 
 export const metadata: Metadata = { title: "Request details | Staff console" };
 
@@ -33,20 +35,11 @@ async function RequestContent({ params }: { params: Promise<{ id: string }> }) {
     throw error;
   }
   if (result.kind !== "ok") notFound();
-  return <RequestDetailView key={result.detail.id} initialDetail={result.detail} providers={providers} />;
+  return <div className={styles["detail-page"]}><Link href="/staff" className={`${styles["back-link"]} ${styles["detail-back-link"]}`}>← Back to requests</Link><RequestDetailView key={result.detail.id} initialDetail={result.detail} providers={providers} /></div>;
 }
 
 export default function StaffRequestPage({ params }: PageProps<"/staff/requests/[id]">) {
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl">
-        <Link href="/staff" className="text-sm font-semibold text-emerald-700 underline underline-offset-2">← Back to requests</Link>
-        <p className="mt-7 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Request Intake</p>
-        <h1 className="mb-8 mt-3 text-3xl font-semibold text-slate-900">Request details</h1>
-        <Suspense fallback={<p role="status" className="text-sm text-slate-600">Loading request details…</p>}>
-          <RequestContent params={params} />
-        </Suspense>
-      </div>
-    </main>
+    <Suspense fallback={<DetailContentSkeleton />}><RequestContent params={params} /></Suspense>
   );
 }

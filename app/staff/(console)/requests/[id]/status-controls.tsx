@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { RequestStatus } from "@/generated/prisma/enums";
 import { nextRequestStatus } from "@/lib/status-transition";
+import styles from "@/components/prototype.module.css";
 
-const steps = [RequestStatus.NEW, RequestStatus.CONTACTED, RequestStatus.MATCHED, RequestStatus.CLOSED];
 const labels: Record<RequestStatus, string> = {
   NEW: "New",
   CONTACTED: "Contacted",
@@ -28,7 +28,15 @@ export default function StatusControls({ requestId, status, hasProvider, onStatu
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const next = nextRequestStatus[status];
   const blocked = status === RequestStatus.CONTACTED && !hasProvider;
-  const currentIndex = steps.indexOf(status);
+  const nextDescription = status === RequestStatus.NEW
+    ? "Contact the customer before marking the request contacted."
+    : blocked
+      ? "Assign a provider before marking the request matched."
+      : status === RequestStatus.CONTACTED
+        ? "Confirm the provider match before updating the request."
+        : status === RequestStatus.MATCHED
+          ? "Close the request when the service is finished."
+          : "No further actions are available.";
 
   async function advance() {
     if (!next || pending || blocked) return;
@@ -64,33 +72,11 @@ export default function StatusControls({ requestId, status, hasProvider, onStatu
     }
   }
 
-  return (
-    <section aria-labelledby="progress-heading" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="progress-heading" className="text-xl font-semibold text-slate-900">Request progress</h2>
-        <p className="text-sm font-medium text-slate-700">Current: {labels[status]}</p>
-      </div>
-      <ol className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Request status progression">
-        {steps.map((step, index) => (
-          <li key={step} aria-current={step === status ? "step" : undefined}
-            className={`rounded-lg border px-3 py-2 text-sm font-medium ${index === currentIndex
-              ? "border-emerald-400 bg-emerald-50 text-emerald-900"
-              : index < currentIndex ? "border-slate-200 bg-slate-50 text-slate-700"
-                : "border-slate-200 text-slate-500"}`}>
-            <span className="mr-2 text-xs" aria-hidden="true">{index < currentIndex ? "✓" : index + 1}</span>{labels[step]}
-          </li>
-        ))}
-      </ol>
-      {next ? (
-        <div className="mt-5">
-          <button type="button" onClick={advance} disabled={pending || blocked}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-            {pending ? "Saving…" : actions[status as Exclude<RequestStatus, "CLOSED">]}
-          </button>
-          {blocked && <p className="mt-2 text-sm text-slate-600">Assign a provider before marking this request as matched.</p>}
-        </div>
-      ) : <p className="mt-4 text-sm text-slate-600">Completed. This request is read-only.</p>}
-      {message && <p role={message.kind === "error" ? "alert" : "status"} className={`mt-3 text-sm ${message.kind === "error" ? "text-rose-700" : "text-emerald-700"}`}>{message.text}</p>}
-    </section>
-  );
+  return <div className={styles["status-controls"]}>
+    <div className={styles["status-next-row"]}>
+      <p className={styles["status-next-description"]}>{nextDescription}</p>
+      {next && <button type="button" onClick={advance} disabled={pending || blocked} className={`${styles.button} ${styles.primary} ${styles["status-action"]}`}>{pending ? "Saving…" : actions[status as Exclude<RequestStatus, "CLOSED">]}</button>}
+    </div>
+    {message && <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? styles["error-notice"] : styles.notice}>{message.text}</p>}
+  </div>;
 }

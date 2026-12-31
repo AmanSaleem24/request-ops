@@ -24,6 +24,7 @@ test("filters accept Prisma enums, trim text, and preserve values in page links"
     status: "NEW",
     serviceType: "AC_REPAIR",
     city: " Mumbai ",
+    area: " Andheri ",
     search: " Asha ",
     page: "2",
   });
@@ -33,12 +34,13 @@ test("filters accept Prisma enums, trim text, and preserve values in page links"
     status: "NEW",
     serviceType: "AC_REPAIR",
     city: "Mumbai",
+    area: "Andheri",
     search: "Asha",
     page: 2,
   });
   assert.equal(
     staffRequestHref(parsed.data, 3),
-    "/staff?status=NEW&serviceType=AC_REPAIR&city=Mumbai&search=Asha&page=3",
+    "/staff?status=NEW&serviceType=AC_REPAIR&city=Mumbai&area=Andheri&search=Asha&page=3",
   );
 });
 
@@ -47,6 +49,7 @@ test("filters reject unknown enums, repeated values, and oversized searches", ()
     { status: "PENDING" },
     { serviceType: "PAINTING" },
     { city: ["Mumbai", "Pune"] },
+    { area: "x".repeat(151) },
     { search: "x".repeat(101) },
   ]) {
     const parsed = parseStaffRequestQuery(input);
@@ -60,6 +63,7 @@ test("validated filters become Prisma request conditions", () => {
     status: "MATCHED",
     serviceType: "PLUMBING",
     city: "Pune",
+    area: "Baner",
     search: "Asha",
   });
   assert.equal(parsed.success, true);
@@ -68,6 +72,7 @@ test("validated filters become Prisma request conditions", () => {
     status: "MATCHED",
     serviceType: "PLUMBING",
     city: { contains: "Pune", mode: "insensitive" },
+    area: { contains: "Baner", mode: "insensitive" },
     OR: [
       { name: { contains: "Asha", mode: "insensitive" } },
       { phone: { contains: "Asha" } },
@@ -92,7 +97,7 @@ test("staff request API denies signed-out and unapproved users before querying r
 
 test("staff request API passes validated filters and page to the list query", async () => {
   const response = await staffRequestsResponse(
-    new Request("http://localhost/api/staff/requests?page=2&status=NEW&city=Mumbai"),
+    new Request("http://localhost/api/staff/requests?page=2&status=NEW&city=Mumbai&area=Andheri"),
     approvedStaff,
     async (query) => {
       assert.deepEqual(query, {
@@ -100,6 +105,7 @@ test("staff request API passes validated filters and page to the list query", as
         status: "NEW",
         serviceType: undefined,
         city: "Mumbai",
+        area: "Andheri",
         search: undefined,
       });
       return { requests: [], page: query.page, hasNextPage: false };

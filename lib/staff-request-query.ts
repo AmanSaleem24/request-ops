@@ -11,6 +11,7 @@ const filtersSchema = z.strictObject({
   status: z.preprocess(blankToUndefined, z.enum(RequestStatus).optional()),
   serviceType: z.preprocess(blankToUndefined, z.enum(ServiceType).optional()),
   city: z.preprocess(blankToUndefined, z.string().trim().max(100).optional()),
+  area: z.preprocess(blankToUndefined, z.string().trim().max(150).optional()),
   search: z.preprocess(blankToUndefined, z.string().trim().max(100).optional()),
 });
 
@@ -44,6 +45,7 @@ export function parseStaffRequestQuery(input: Record<string, unknown>):
     status: filters.data.status,
     serviceType: filters.data.serviceType,
     city: filters.data.city,
+    area: filters.data.area,
     search: filters.data.search,
   } };
 }
@@ -53,6 +55,7 @@ export function staffRequestHref(query: StaffRequestQuery, page: number): string
   if (query.status) params.set("status", query.status);
   if (query.serviceType) params.set("serviceType", query.serviceType);
   if (query.city) params.set("city", query.city);
+  if (query.area) params.set("area", query.area);
   if (query.search) params.set("search", query.search);
   if (page > 1) params.set("page", String(page));
   const search = params.toString();
@@ -65,6 +68,9 @@ export function staffRequestWhere(query: StaffRequestQuery): Prisma.RequestWhere
     ...(query.serviceType && { serviceType: query.serviceType }),
     ...(query.city && {
       city: { contains: query.city, mode: "insensitive" },
+    }),
+    ...(query.area && {
+      area: { contains: query.area, mode: "insensitive" },
     }),
     ...(query.search && {
       OR: [

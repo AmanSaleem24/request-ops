@@ -20,7 +20,7 @@ export async function staffRequestsResponse(
 
     const url = new URL(request.url);
     const values: Record<string, unknown> = {};
-    for (const key of ["page", "status", "serviceType", "city", "search"]) {
+    for (const key of ["page", "status", "serviceType", "city", "area", "search"]) {
       const matches = url.searchParams.getAll(key);
       values[key] = matches.length > 1 ? matches : matches[0];
     }
