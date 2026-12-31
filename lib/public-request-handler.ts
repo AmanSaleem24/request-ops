@@ -2,10 +2,12 @@ import {
   publicRequestSchema,
   type PublicRequestData,
 } from "./request-validation.ts";
+import { readJsonBody } from "./request-security.ts";
 
 type ErrorCode =
   | "UNSUPPORTED_MEDIA_TYPE"
   | "INVALID_JSON"
+  | "BODY_TOO_LARGE"
   | "VALIDATION_ERROR"
   | "SAVE_FAILED";
 type SaveRequest = (data: PublicRequestData) => Promise<string>;
@@ -39,10 +41,11 @@ export async function handlePublicRequest(
     );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
+  const body = await readJsonBody(request, 16_384);
+  if (!body.ok && body.code === "BODY_TOO_LARGE") {
+    return errorResponse(413, "BODY_TOO_LARGE", "Request body is too large.");
+  }
+  if (!body.ok) {
     return errorResponse(
       400,
       "INVALID_JSON",
@@ -50,7 +53,7 @@ export async function handlePublicRequest(
     );
   }
 
-  const parsed = publicRequestSchema.safeParse(body);
+  const parsed = publicRequestSchema.safeParse(body.value);
   if (!parsed.success) {
     const fields: Record<string, string> = {};
     for (const issue of parsed.error.issues) {
@@ -69,8 +72,8 @@ export async function handlePublicRequest(
   try {
     const requestId = await save(parsed.data);
     return Response.json({ requestId }, { status: 201 });
-  } catch (error) {
-    console.error("Public request submission failed", error);
+  } catch {
+    console.error("Public request submission failed");
     return errorResponse(
       500,
       "SAVE_FAILED",

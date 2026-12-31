@@ -1,4 +1,4 @@
-import "dotenv/config";
+import { config } from "dotenv";
 import { randomBytes, scryptSync } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
@@ -7,6 +7,8 @@ import {
   RequestStatus,
   ServiceType,
 } from "../generated/prisma/client.ts";
+
+config({ path: ".env.admin", quiet: true });
 
 function requiredEnvironmentVariable(name: string): string {
   const value = process.env[name]?.trim();

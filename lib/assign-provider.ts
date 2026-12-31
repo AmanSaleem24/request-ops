@@ -1,4 +1,5 @@
 import type { Prisma } from "../generated/prisma/client.ts";
+import { nextActivityTimestamp } from "./next-activity-timestamp.ts";
 
 export type AssignmentInput = {
   requestId: string;
@@ -42,8 +43,8 @@ export async function assignProviderInTransaction(
   }
 
   const providers = await tx.$queryRaw<Array<{ isActive: boolean; serviceType: string }>>`
-    SELECT "isActive", "serviceType" FROM "Provider"
-    WHERE "id" = ${providerId}::uuid FOR SHARE
+    SELECT "isActive", "serviceType"
+    FROM public.servops_lock_provider_for_assignment(${providerId}::uuid)
   `;
   const provider = providers[0];
   if (!provider) throw new AssignmentRuleError("PROVIDER_NOT_FOUND", "Provider not found.");
@@ -63,22 +64,10 @@ export async function assignProviderInTransaction(
     throw new AssignmentRuleError("ALREADY_ASSIGNED", "This provider is already assigned.");
   }
 
-  // now() is fixed at transaction start in PostgreSQL. A transaction may wait
-  // on the request lock, so use wall-clock time after the lock and ensure it
-  // exceeds the previous assignment even when timestamps share a millisecond.
-  const [clock] = await tx.$queryRaw<Array<{ assignedAt: Date }>>`
-    SELECT GREATEST(
-      (clock_timestamp() AT TIME ZONE 'UTC')::timestamp(3),
-      COALESCE(
-        (SELECT MAX("assignedAt") + interval '1 millisecond'
-         FROM "Assignment" WHERE "requestId" = ${requestId}::uuid),
-        '-infinity'::timestamp
-      )
-    ) AS "assignedAt"
-  `;
+  const assignedAt = await nextActivityTimestamp(tx, requestId);
 
   return tx.assignment.create({
-    data: { requestId, providerId, assignedById: staffId, assignedAt: clock.assignedAt },
+    data: { requestId, providerId, assignedById: staffId, assignedAt },
     select: { id: true, providerId: true, assignedAt: true },
   });
 }

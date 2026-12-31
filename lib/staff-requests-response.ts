@@ -24,6 +24,9 @@ export async function staffRequestsResponse(
       const matches = url.searchParams.getAll(key);
       values[key] = matches.length > 1 ? matches : matches[0];
     }
+    for (const key of url.searchParams.keys()) {
+      if (!(key in values)) values[key] = url.searchParams.get(key);
+    }
     const query = parseStaffRequestQuery(values);
     if (!query.success) {
       return Response.json(
@@ -41,7 +44,7 @@ export async function staffRequestsResponse(
       );
     }
 
-    console.error("Staff request list failed", error);
+    console.error("Staff request list failed");
     return Response.json(
       { error: { code: "SERVER_ERROR", message: "Unable to load requests." } },
       { status: 500, headers: noStoreHeaders },

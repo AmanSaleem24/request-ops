@@ -99,6 +99,28 @@ test("empty histories yield an unassigned state", async () => {
   assert.equal(detail.preferredDate, "2026-12-31");
 });
 
+test("protected detail GET reflects a committed status change on the next read", async () => {
+  let current = record();
+  const find = async () => current;
+  const before = await staffRequestDetailResponse(id, staff, find);
+  assert.equal((await before.json()).status, "MATCHED");
+  current = {
+    ...current,
+    status: "CLOSED",
+    updatedAt: instant("2026-12-31T09:00:00.000Z"),
+    statusEvents: [...current.statusEvents, {
+      id: "e3", fromStatus: "MATCHED", toStatus: "CLOSED",
+      createdAt: instant("2026-12-31T09:00:00.000Z"),
+      changedBy: { email: "agent@example.invalid" },
+    }],
+  };
+  const after = await staffRequestDetailResponse(id, staff, find);
+  assert.equal(after.headers.get("Cache-Control"), "private, no-store");
+  const updated = await after.json();
+  assert.equal(updated.status, "CLOSED");
+  assert.equal(updated.statusEvents.at(-1).toStatus, "CLOSED");
+});
+
 test("database errors return a generic 500 response", async () => {
   const original = console.error;
   console.error = () => {};

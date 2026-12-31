@@ -10,6 +10,7 @@
     "lint": "eslint",
     "test": "node --test --test-isolation=none tests/*.test.ts",
     "staff:provision": "node scripts/provision-staff.ts",
+    "db:provision-runtime": "node scripts/provision-db-role.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

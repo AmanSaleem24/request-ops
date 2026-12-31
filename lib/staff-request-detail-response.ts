@@ -26,7 +26,7 @@ export async function staffRequestDetailResponse(
         { status: error.status, headers },
       );
     }
-    console.error("Staff request detail failed", error);
+    console.error("Staff request detail failed");
     return Response.json(
       { error: { code: "SERVER_ERROR", message: "Unable to load request." } },
       { status: 500, headers },

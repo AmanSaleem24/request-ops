@@ -14,7 +14,7 @@ const staff = async () => ({ id: "30000000-0000-4000-8000-000000000001", email: 
 const url = "http://localhost/api/staff/requests/20000000-0000-4000-8000-000000000001/assignments";
 
 function post(body: string, contentType = "application/json") {
-  return new Request(url, { method: "POST", headers: { "content-type": contentType }, body });
+  return new Request(url, { method: "POST", headers: { "content-type": contentType, origin: "http://localhost" }, body });
 }
 
 test("assignment API uses verified staff ID and returns safe details", async () => {
@@ -66,6 +66,18 @@ test("malformed IDs, JSON, media type, and extra fields are rejected", async () 
   assert.equal(databaseUuid.safeParse(providerId).success, true);
 });
 
+test("assignment API rejects cross-origin and oversized mutations before writes", async () => {
+  let calls = 0;
+  const create = async (): Promise<never> => { calls++; throw new Error("must not assign"); };
+  const foreign = new Request(url, {
+    method: "POST", headers: { origin: "https://other.example.invalid", "content-type": "application/json" },
+    body: JSON.stringify({ providerId }),
+  });
+  assert.equal((await providerAssignmentResponse(foreign, requestId, staff, create)).status, 403);
+  assert.equal((await providerAssignmentResponse(post(JSON.stringify({ providerId, padding: "x".repeat(2000) })), requestId, staff, create)).status, 413);
+  assert.equal(calls, 0);
+});
+
 type FakeState = {
   request: { status: string; serviceType: string } | null;
   provider: { isActive: boolean; serviceType: string } | null;
@@ -82,12 +94,12 @@ function fakeTransaction(state: FakeState) {
         calls.push("lock request");
         return state.request ? [state.request] : [];
       }
-      if (sql.includes('FROM "Provider"')) {
+      if (sql.includes("servops_lock_provider_for_assignment")) {
         calls.push("lock provider");
         return state.provider ? [state.provider] : [];
       }
       calls.push("assignment clock");
-      return [{ assignedAt: new Date("2026-12-31T10:00:00.000Z") }];
+      return [{ occurredAt: new Date("2026-12-31T10:00:00.000Z") }];
     },
     assignment: {
       findFirst: async () => {

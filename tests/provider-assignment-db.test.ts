@@ -6,7 +6,8 @@ import { assignProviderInTransaction, AssignmentRuleError } from "../lib/assign-
 test("PostgreSQL assignment transaction preserves history and serializes closure", {
   skip: process.env.RUN_DB_INTEGRATION !== "1",
 }, async () => {
-  await import("dotenv/config");
+  const { config } = await import("dotenv");
+  config({ path: ".env.admin", quiet: true });
   const { PrismaClient } = await import("../generated/prisma/client.ts");
   const { PrismaPg } = await import("@prisma/adapter-pg");
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });

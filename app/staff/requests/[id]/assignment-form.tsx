@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { alternativeProviders } from "@/lib/eligible-providers";
 import type { ProviderOption } from "@/lib/eligible-providers";
@@ -11,6 +10,7 @@ type Props = {
   serviceType: string;
   closed: boolean;
   providers: ProviderOption[];
+  onRefresh: () => Promise<void>;
 };
 
 function label(value: string): string {
@@ -18,8 +18,7 @@ function label(value: string): string {
   return value.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export default function AssignmentForm({ requestId, currentProviderId, serviceType, closed, providers }: Props) {
-  const router = useRouter();
+export default function AssignmentForm({ requestId, currentProviderId, serviceType, closed, providers, onRefresh }: Props) {
   const [providerId, setProviderId] = useState("");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
@@ -44,12 +43,16 @@ export default function AssignmentForm({ requestId, currentProviderId, serviceTy
       const body: { error?: { message?: string } } = await response.json();
       if (!response.ok) {
         setMessage({ kind: "error", text: body.error?.message ?? "Unable to assign provider." });
-        if (response.status === 409) router.refresh();
+        if (response.status === 409) {
+          try { await onRefresh(); }
+          catch { setMessage({ kind: "error", text: "Assignment changed, but details could not reload. Refresh the page." }); }
+        }
         return;
       }
       setProviderId("");
       setMessage({ kind: "success", text: currentProviderId ? "Provider changed." : "Provider assigned." });
-      router.refresh();
+      try { await onRefresh(); }
+      catch { setMessage({ kind: "error", text: "Provider saved, but details could not reload. Refresh the page." }); }
     } catch {
       setMessage({ kind: "error", text: "Unable to assign provider. Please try again." });
     } finally {

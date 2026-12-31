@@ -1,17 +1,27 @@
+import "server-only";
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
+const appDatabaseUrl = process.env.APP_DATABASE_URL;
+if (!appDatabaseUrl) {
+  throw new Error("APP_DATABASE_URL is required for the restricted application database role");
+}
+
 const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL!,
+  connectionString: appDatabaseUrl,
 });
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
+  databaseUrl?: string;
 };
 
 export const prisma =
-  globalForPrisma.prisma ?? new PrismaClient({ adapter });
+  globalForPrisma.databaseUrl === appDatabaseUrl && globalForPrisma.prisma
+    ? globalForPrisma.prisma
+    : new PrismaClient({ adapter });
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
+  globalForPrisma.databaseUrl = appDatabaseUrl;
 }

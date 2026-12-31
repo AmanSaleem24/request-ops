@@ -47,11 +47,26 @@ test("rejects malformed JSON and unknown privileged fields before saving", async
     jsonRequest({ ...validBody, status: "CLOSED" }),
     save,
   );
+  const forgedActor = await handlePublicRequest(
+    jsonRequest({ ...validBody, changedById: "forged" }),
+    save,
+  );
 
   assert.equal(malformed.status, 400);
   assert.equal((await malformed.json()).error.code, "INVALID_JSON");
   assert.equal(tampered.status, 400);
   assert.equal((await tampered.json()).error.code, "VALIDATION_ERROR");
+  assert.equal(forgedActor.status, 400);
+  assert.equal(saves, 0);
+});
+
+test("public submission rejects oversized JSON before saving", async () => {
+  let saves = 0;
+  const response = await handlePublicRequest(
+    jsonRequest({ ...validBody, notes: "x".repeat(17_000) }),
+    async () => { saves++; return "unexpected"; },
+  );
+  assert.equal(response.status, 413);
   assert.equal(saves, 0);
 });
 

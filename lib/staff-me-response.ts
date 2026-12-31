@@ -19,7 +19,7 @@ export async function staffMeResponse(
       );
     }
 
-    console.error("Staff profile lookup failed", error);
+    console.error("Staff profile lookup failed");
     return Response.json(
       {
         error: {

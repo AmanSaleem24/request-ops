@@ -4,7 +4,7 @@ import { config } from "dotenv";
 import { PrismaClient } from "../generated/prisma/client.ts";
 
 config({ path: ".env.local", quiet: true });
-config({ path: ".env", quiet: true });
+config({ path: ".env.admin", quiet: true });
 
 function requiredEnvironmentVariable(name: string): string {
   const value = process.env[name]?.trim();
@@ -64,16 +64,19 @@ async function main(): Promise<void> {
     return;
   }
 
-  await prisma.staff.update({
-    where: { id: staff.id },
+  const linked = await prisma.staff.updateMany({
+    where: { id: staff.id, isActive: true, clerkUserId: null },
     data: { clerkUserId },
   });
+  if (linked.count !== 1) {
+    throw new Error("Staff account changed during provisioning; review its link before retrying");
+  }
   console.log("Staff account linked to verified Clerk user.");
 }
 
 main()
-  .catch((error: unknown) => {
-    console.error("Staff provisioning failed:", error);
+  .catch(() => {
+    console.error("Staff provisioning failed. Check the verified Clerk identity and Staff mapping.");
     process.exitCode = 1;
   })
   .finally(async () => {

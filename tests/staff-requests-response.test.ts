@@ -118,6 +118,7 @@ test("staff request API rejects invalid and duplicate filter parameters", async 
     ["page=1&page=2", "INVALID_PAGE"],
     ["status=PENDING", "INVALID_FILTERS"],
     ["status=NEW&status=CLOSED", "INVALID_FILTERS"],
+    ["status=NEW&permission=admin", "INVALID_FILTERS"],
   ]) {
     const response = await staffRequestsResponse(
       new Request(`http://localhost/api/staff/requests?${query}`),

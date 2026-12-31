@@ -6,7 +6,8 @@ import { parseStaffRequestPage } from "./staff-request-pagination.ts";
 const blankToUndefined = (value: unknown) =>
   typeof value === "string" && value.trim() === "" ? undefined : value;
 
-const filtersSchema = z.object({
+const filtersSchema = z.strictObject({
+  page: z.unknown().optional(),
   status: z.preprocess(blankToUndefined, z.enum(RequestStatus).optional()),
   serviceType: z.preprocess(blankToUndefined, z.enum(ServiceType).optional()),
   city: z.preprocess(blankToUndefined, z.string().trim().max(100).optional()),
@@ -38,7 +39,13 @@ export function parseStaffRequestQuery(input: Record<string, unknown>):
     };
   }
 
-  return { success: true, data: { ...filters.data, page } };
+  return { success: true, data: {
+    page,
+    status: filters.data.status,
+    serviceType: filters.data.serviceType,
+    city: filters.data.city,
+    search: filters.data.search,
+  } };
 }
 
 export function staffRequestHref(query: StaffRequestQuery, page: number): string {
