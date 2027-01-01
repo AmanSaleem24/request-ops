@@ -1,62 +1,170 @@
 # ServOps
 
-ServOps accepts public service requests and provides an approved staff console for triage, provider assignment, and status progression. It uses Next.js 16, Clerk, Prisma 7, and PostgreSQL.
+## Project overview
 
-## Local setup
+ServOps is a service request intake and operations console. Customers submit requests without an account; approved staff review the queue, assign providers, advance requests through a defined workflow, and inspect the resulting audit history.
 
-Use Node.js 24 or newer and a **dedicated development PostgreSQL database**. Copy `.env.example` to `.env`, `.env.admin.example` to `.env.admin`, and `.env.local.example` to `.env.local`. Replace every placeholder. `DATABASE_URL` in `.env.admin` must be a database owner or administrator URL used only for migrations, seed, staff provisioning, and role provisioning. `APP_DATABASE_URL` in `.env` must target the same database with a distinct, long random password and restricted role name. The publishable Clerk key alone uses the `NEXT_PUBLIC_` prefix. Never place `DATABASE_URL` in `.env` or `.env.local`, because Next.js loads those into the app process.
+- **Live app:** [request-ops-flame.vercel.app](https://request-ops-flame.vercel.app/) (homepage verified reachable)
+- **Source:** [github.com/AmanSaleem24/request-ops](https://github.com/AmanSaleem24/request-ops)
+- **Engineering rationale:** [DECISIONS.md](DECISIONS.md)
+
+## Features
+
+### Public request submission
+
+- `/request` collects name, Indian mobile number, service, city, area, preferred date, language (English or Hindi), and optional notes. Service choices are plumbing, electrical, cleaning, and AC repair.
+- React Hook Form and Zod validate the form before submission. The server validates the same payload again and returns field errors when needed.
+- A successful submission creates a `NEW` request and its initial status event in one transaction, then shows the request ID. Loading and save-failure states are visible.
+
+### Staff authentication and authorization
+
+- Clerk provides the sign-in flow at `/staff/sign-in`. A session alone does not grant console access: the verified Clerk user ID must map to an active, pre-approved `Staff` row.
+- Protected pages and APIs call `requireStaff()`. Unauthenticated API calls return `401`; signed-in users without active staff approval receive `403`.
+- Staff approval is performed by a trusted provisioning script, not by public sign-up.
+
+### Staff request management
+
+- `/staff` shows requests newest first, with name/phone search, status, service, city, and area filters, and 20-row pagination.
+- `/staff/requests/[id]` shows customer details, notes, current status, provider, and history. The console includes responsive layouts and loading, empty, error, and retry states.
+
+### Provider assignment and reassignment
+
+- Staff can assign an active provider whose service matches the request while its status is `NEW`, `CONTACTED`, or `MATCHED`. Area and city matches are shown first; location is a preference, not an eligibility rule.
+- Staff can change to another eligible provider. Re-selecting the current provider is rejected. Each successful choice adds an `Assignment` row, preserving earlier assignments.
+
+### Request status workflow
+
+- The server permits only `NEW → CONTACTED → MATCHED → CLOSED`, one step at a time. `MATCHED` requires an assignment; `CLOSED` cannot be reopened or assigned again.
+- Assigning a provider does not change status. Staff explicitly confirm each status step; closing a request asks for confirmation.
+
+### Activity timeline and audit history
+
+- Request creation and status changes are stored as `StatusEvent` rows; provider changes are stored as `Assignment` rows. The detail page combines them into one newest-first timeline with actor, timestamp, and expandable event details.
+- Request status changes and their audit inserts are atomic. Assignment and status mutations use PostgreSQL row locks to recheck rules against current data.
+
+### Security and data integrity
+
+- Staff endpoints verify Clerk identity and staff approval on the server. Staff mutations require a same-origin browser source, strict JSON bodies, and a 1 KiB body limit; public submission has a 16 KiB limit.
+- The application uses a restricted PostgreSQL runtime role. Foreign keys, enum types, indexes, and SQL `CHECK` constraints complement application validation. PostgreSQL row-level security is **not** enabled; see [Security](#security) and [DECISIONS.md](DECISIONS.md#authentication-and-authorization).
+
+## Tech stack
+
+| Technology | Role |
+| --- | --- |
+| Next.js 16 App Router, React 19, TypeScript | Pages, server rendering, client interactions, API routes, and typed application code |
+| PostgreSQL | Relational records, constraints, transactions, and row locking |
+| Prisma 7, `@prisma/adapter-pg`, `pg` | Schema, migrations, generated client, and PostgreSQL access |
+| Clerk | User authentication and session verification |
+| React Hook Form, Zod, `@hookform/resolvers` | Form state and shared request validation |
+| CSS Modules, Tailwind CSS 4 | Component styling and utility CSS |
+| Node.js test runner | Unit, API-handler, and PostgreSQL integration tests |
+
+## Architecture
+
+App Router pages provide the public intake (`/`, `/request`) and staff console (`/staff`, `/staff/requests/[id]`, `/staff/sign-in`). API routes under `/api/requests` and `/api/staff/*` handle submission, listing, detail retrieval, provider assignment, and status changes.
+
+```text
+Public browser → /request → POST /api/requests → Zod → Prisma transaction
+                                                  └→ Request + initial StatusEvent
+Staff browser → Clerk session → requireStaff() → active Staff row
+                                      └→ /staff pages and /api/staff/*
+                                           └→ Prisma runtime role → PostgreSQL
+                                                ├→ Request ↔ Assignment ↔ Provider, Staff
+                                                └→ Request ↔ StatusEvent ↔ Staff
+```
+
+Server pages perform the initial staff data read after authorization. Client components manage form state, filters, provider/status controls, and refresh feedback; API routes revalidate and authorize every mutation. Business rules live in `lib/`, database access goes through Prisma, and a separate trusted CLI provisions staff and database privileges. `Assignment` and `StatusEvent` are separate audit streams linked to `Request`; `Staff` identifies the actor when one exists.
+
+## Getting started
+
+### Prerequisites and environment
+
+Use Node.js 24, npm, a dedicated PostgreSQL database, and a Clerk application. The database administrator must be able to create roles and grant/revoke privileges. Do not use a shared or production database for local setup or fixture tests.
 
 ```bash
 npm ci
+cp .env.example .env
+cp .env.admin.example .env.admin
+cp .env.local.example .env.local
+```
+
+Fill the example values before running setup:
+
+| File | Variable | Purpose |
+| --- | --- | --- |
+| `.env` | `APP_DATABASE_URL` | Restricted application database login; **not** the owner URL |
+| `.env.admin` | `DATABASE_URL` | Owner/admin login for migrations, seed, role and staff provisioning; never a runtime/Vercel variable |
+| `.env.admin` | `SEED_STAFF_EMAIL`, `SEED_STAFF_PASSWORD` | Seeded staff row; the password is a legacy hash input and is **not** a Clerk login password |
+| `.env.local` | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk browser key and server secret respectively |
+| `.env.local` | `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | Set to `/staff/sign-in` as in the example |
+| Command environment | `CLERK_USER_ID` | Verified Clerk user to link through the staff-provisioning CLI |
+
+`DATABASE_URL` and `APP_DATABASE_URL` must target the same database but use different users. During role provisioning their host and database path must match exactly. Put a chosen, long password and a lowercase role name such as `servops_runtime` in `APP_DATABASE_URL`; `db:provision-runtime` creates or rotates that role. Use a direct database endpoint for migrations and provisioning. A runtime pooler endpoint may be configured afterward for the same role and database. Keep secrets out of Git and do not place the administrator URL in `.env` or `.env.local`.
+
+### Database and staff setup
+
+```bash
 npx prisma migrate deploy
 npm run db:provision-runtime
 npx prisma db seed
+```
+
+Migrations create the tables and constraints. Role provisioning revokes broad `PUBLIC` table access, grants only required runtime permissions, and installs the provider-lock function. Run it again after migrations that alter database objects. The seed adds one Staff row, four providers, three sample requests, and initial status events without overwriting existing seed rows.
+
+In Clerk, configure the application keys, enable the intended staff sign-in method, and create a user with a **verified primary email** matching an active `Staff.email`. The seeded email can be used for this match; other staff rows must be created through a trusted administrator process. Then link the Clerk identity:
+
+```bash
+CLERK_USER_ID=user_your_clerk_id npm run staff:provision
 npm run dev
 ```
 
-The role provisioning command needs `CREATEROLE` and grant/revoke rights. It creates or rotates the runtime login, grants the permissions described below, and installs a fixed provider-lock function. Run it again after schema migrations change tables or columns. The two URLs must use the same host and database path during provisioning. If production uses a separate pooler host, provision with its direct database endpoint first, then configure the runtime pooler URL for that same role and database. The script assumes an isolated ServOps database; it revokes `PUBLIC` table rights and `CREATE` on schema `public`. Do not point it at a shared database. Never put the administrator URL in application runtime environment variables in production. Set `APP_DATABASE_URL` and Clerk keys on the app server, and run migrations/provisioning in a separate privileged deployment step.
+The CLI reads the Clerk secret and administrator URL locally, refuses inactive or conflicting staff mappings, and does not use `SEED_STAFF_PASSWORD` to authenticate. Open [http://localhost:3000](http://localhost:3000), submit a request at `/request`, and sign in at `/staff/sign-in`.
 
-The seed creates a staff row, providers, sample requests, and initial audit events without overwriting existing rows. `SEED_STAFF_EMAIL` and `SEED_STAFF_PASSWORD` are required by the legacy seed; its password hash is **not** used for Clerk sign-in. To approve a person, create and verify their Clerk user, create or identify an **active** Staff row with that verified primary email, then run `CLERK_USER_ID=user_xxx npm run staff:provision` with the privileged `DATABASE_URL` and Clerk secret. The script refuses inactive rows and conflicting account mappings. Ordinary Clerk sign-up grants no staff permission. Disable sign-up in Clerk if ordinary account creation is unwanted.
+## Request lifecycle
 
-For production, create a dedicated database and administrator credential through your hosting provider. Supply `DATABASE_URL` and seed settings from `.env.admin.example`, plus `APP_DATABASE_URL`, to a privileged setup job; run the four setup commands above through `npx prisma db seed`. Deploy the app with only `APP_DATABASE_URL` and Clerk keys. Build artifacts can be produced in the privileged job; the running app must not receive `DATABASE_URL`. The provider must support role creation, `GRANT`/`REVOKE`, and a `SECURITY DEFINER` SQL function. If it does not, this deployment model needs adaptation and retesting before release. Restrict network access to PostgreSQL and use TLS according to the provider's requirements.
+| Current | Allowed next step | Additional rule |
+| --- | --- | --- |
+| `NEW` | `CONTACTED` | Staff has contacted the customer |
+| `CONTACTED` | `MATCHED` | At least one provider assignment must already exist |
+| `MATCHED` | `CLOSED` | Staff confirms completion |
+| `CLOSED` | None | Terminal; no assignment or reopening |
 
-## Access control
+The API enforces the next-step rule even if a client sends a different status. Assignment is a separate action because selecting a provider does not establish that customer contact or matching has been completed. Assignment can occur before `CONTACTED`; the explicit status action remains the source of workflow progress.
 
-Clerk proves the server session identity. `requireStaff()` looks up that verified Clerk ID in `Staff` and checks `isActive`. Protected pages and API handlers perform this check before customer queries or writes; the proxy is only an early redirect for pages. Protected APIs return JSON `401` (no session) or `403` (no active approved Staff row) with `Cache-Control: private, no-store`. Protected Prisma access uses `APP_DATABASE_URL`; it never reaches browser code. No client-facing endpoint creates, edits, or deletes Staff or audit rows.
-
-| Actor | Public form/submission | Staff requests, providers, audit | Assign / transition | Provision staff |
-| --- | --- | --- | --- | --- |
-| Anonymous | Yes | No | No | No |
-| Signed in but unapproved | Yes | No | No | No |
-| Inactive Staff | Yes | No | No | No |
-| Active approved Staff | Yes | Yes | Subject to business rules | No |
-| Administrator | Through trusted server tools | According to their Staff membership | According to their Staff membership | Trusted CLI process |
-
-**This project does not enable PostgreSQL RLS.** The equivalent access-control boundary is server-side Clerk/Staff authorization plus a least-privilege runtime database role. The role can read the operational tables, insert Requests and append audit rows, and update only `Request.status`/`updatedAt`. It cannot write Staff or Provider, delete Requests, update/delete Assignment or StatusEvent, or read `Staff.passwordHash`. PostgreSQL requires UPDATE permission for `SELECT ... FOR SHARE`; the app therefore calls a narrowly scoped administrator-owned function that locks and returns only provider eligibility columns. Both mutation paths lock the Request row and write status/audit data atomically. Audit timestamps and actors are set on the server; the public API always creates `NEW` plus an initial event.
-
-This design trusts the application server: a stolen runtime database credential could read customer rows and insert forged audit rows, since PostgreSQL cannot know a Clerk identity from that credential. No database policy enforces individual staff membership or the full status state machine. Restrict and rotate the runtime credential, protect the application host, and keep database backups and administrative access separate. A new protected endpoint must call `requireStaff()` before its data operation.
-
-Staff POST/PATCH endpoints require a same-origin `Origin` or `Referer`, JSON content type, strict body validation, and a 1 KiB byte limit. The public submission remains anonymous and has a 16 KiB limit. Do not strip those source headers at a reverse proxy; preserve the external request origin. These checks reduce browser CSRF risk but are not authentication for non-browser clients.
-
-## Verification
+## Testing
 
 ```bash
-npm test
-RUN_DB_INTEGRATION=1 npm test
+npm test                       # unit and handler tests; database tests are skipped
+RUN_DB_INTEGRATION=1 npm test  # includes PostgreSQL tests on a dedicated test database
 npx prisma validate
 npx tsc --noEmit
 npm run lint
+npm run build                  # Prisma generate + Next.js production build with webpack
 git diff --check
-npm run build
 ```
 
-Database tests require a migrated, dedicated test database with both URLs and the provisioned runtime role. They verify actual role permissions, rollback, and concurrent assignment/status operations. Never run fixture tests against production. For manual checks, submit a request while signed out; direct GETs under `/api/staff` must return `401`. A signed-in unapproved or inactive user must get `403`. An approved user can view the list/detail, assign an active matching provider, then move `NEW → CONTACTED → MATCHED → CLOSED`; matching requires an assignment, and CLOSED denies another assignment. Cross-origin mutations and unexpected body fields must fail. Check the unified timeline after each action and confirm failed actions add no audit row.
+For PostgreSQL integration tests, migrate a **dedicated test database** and provision its restricted runtime role first. Configure `.env.admin` and `.env` for that same test database. The integration suite exercises real role permissions, rollback, assignment/status history, and competing writes; it creates and removes fixture rows. Never point it at production. A manual end-to-end check should cover public submission, staff approval denial, provider assignment, each status step, and visible audit entries.
 
-See [DECISIONS.md](DECISIONS.md) for the transaction and security decisions.
+## Security
 
-## Submission deliverables
+Clerk verifies the session; `requireStaff()` resolves its user ID to an active Staff row before protected data access. `proxy.ts` redirects unauthenticated page visits early, but protected pages and API handlers perform their own authorization. APIs return private, non-cacheable staff responses and do not return raw database errors to clients.
 
-- Repository URL: https://github.com/AmanSaleem24/request-ops (configured `origin`; public access and whether local changes have been pushed were not verified). This repository contains migrations, seed data, tests, README, and DECISIONS.
-- Live deployment URL: **pending**. Deployment was not performed in this verification; use the production setup above. If deployment fails, record the provider-specific reason and retain the local run steps.
-- Walkthrough recording URL: **pending**. Record 3–5 minutes showing public form, saved request ID, login, console, provider assignment, status change, and visible audit entry. Point out client/server validation and `requireStaff()`.
-- Actual time spent: **pending from project owner**; see DECISIONS.md. Optional stretch goals have not been implemented.
+The runtime role can read operational tables and only selected Staff columns, insert Requests and audit rows, and update only `Request.status`/`updatedAt`. It cannot edit Staff or Provider, delete Requests, or update/delete audit history. A narrow administrator-owned function takes a provider row lock without granting Provider UPDATE. Input schemas reject extra fields, mutation endpoints check origin/referer, and byte limits are enforced while reading request bodies. Transactions keep the request and its audit records together.
+
+This is **server-side authorization plus least-privilege database access, not PostgreSQL RLS**. One runtime credential serves the application: a compromised server or runtime credential could read customer data and insert forged audit records. The database does not independently verify a Clerk user or enforce the complete state machine. See [DECISIONS.md](DECISIONS.md#authentication-and-authorization) for the trust boundary.
+
+## Deployment
+
+The live homepage is reachable at [https://request-ops-flame.vercel.app/](https://request-ops-flame.vercel.app/). The deployed environment variables and a production staff workflow have not been verified for this documentation.
+
+For a production deployment, use an isolated PostgreSQL database or Neon branch. In a trusted setup environment, run migrations and role provisioning with `DATABASE_URL` and `APP_DATABASE_URL`; seed only if demo data is desired, then provision each approved Clerk user. Import the repository into Vercel as a Next.js project, use the repository build command (`npm run build`), and set only `APP_DATABASE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/staff/sign-in` for the running app. Do **not** put `DATABASE_URL` or seed credentials into Vercel runtime variables. Configure Clerk for the deployed domain and test public submission plus approved and denied staff access after deployment. The database provider must support role creation, explicit grants, and the `SECURITY DEFINER` function used by provisioning.
+
+## Demo
+
+**3–5 minute walkthrough: [LINK TO BE ADDED].** Suggested path: public form → saved request ID → staff sign-in → queue and detail → provider assignment → status change → activity timeline; point out where validation and staff authorization run.
+
+## Known limitations
+
+- There is no PostgreSQL RLS or public submission rate limiter/bot guard. The application server remains the staff-authorization boundary.
+- Provider choices are prioritized by area/city, but language is displayed rather than used for ranking. Duplicate-request warnings, a status-count dashboard, CSV export, and calendar view are not implemented.
+- Staff approval is an administrator CLI workflow, not a self-service console feature. Production monitoring and automated provisioning/deployment are not included.
