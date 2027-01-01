@@ -30,9 +30,15 @@
   --radius-md: 13px;
   --radius-lg: 17px;
   --shadow-card: 0 2px 4px #243a2510;
+  --ambient-light:
+    radial-gradient(ellipse 690px 440px at -12% 11%, rgb(106 148 112 / .055), transparent 76%),
+    radial-gradient(ellipse 740px 510px at 110% 82%, rgb(123 160 125 / .045), transparent 77%);
+  --ambient-staff:
+    radial-gradient(ellipse 620px 430px at 109% -7%, rgb(100 143 106 / .028), transparent 78%),
+    radial-gradient(ellipse 800px 540px at -16% 98%, rgb(123 157 127 / .024), transparent 80%);
   background-color: var(--paper);
-  background-image: radial-gradient(circle, #345b4529 .6px, transparent 1px);
-  background-size: 14px 14px;
+  background-image: var(--ambient-light);
+  background-repeat: no-repeat;
   color: var(--ink);
   font-family: "DM Sans", "Segoe UI", Arial, sans-serif;
   font-size: 15px;

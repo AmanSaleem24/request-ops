@@ -27,7 +27,7 @@
 .brand-mark i { width: 3px; height: 12px; background: currentColor; border-radius: 2px; transform: rotate(33deg); }
 .brand-mark i:nth-child(2) { height: 18px; }
 .brand-mark i:nth-child(3) { height: 12px; }
-.workspace { width: 100%; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 218px minmax(0, 1fr); }
+.workspace { width: 100%; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 218px minmax(0, 1fr); background-color: var(--paper); background-image: var(--ambient-staff); background-repeat: no-repeat; }
 .sidebar { background: var(--forest); color: #f0f6f0; display: flex; flex-direction: column; padding: 26px 16px 17px; position: sticky; top: 0; height: 100dvh; }
 .sidebar > .brand { margin: 0 10px 47px; }
 .nav-caption { color: #a3b7aa; margin: 0 12px 11px; font-size: .68rem; letter-spacing: .13em; font-weight: 750; }
@@ -109,7 +109,7 @@
 .back-link { display: inline-block; font-size: .87rem; margin-bottom: 16px; }
 .detail-page { width: min(100%, 1260px); margin-inline: auto; }
 .detail-back-link { display: none; }
-.workspace:has(.detail-page), .workspace:has([aria-label="Loading request details"]) { background: #f8f9f5; }
+.workspace:has(.detail-page), .workspace:has([aria-label="Loading request details"]) { background-color: #f8f9f5; }
 @media (min-width: 761px) { .workspace:has(.detail-page) .workspace-main, .workspace:has([aria-label="Loading request details"]) .workspace-main { padding-top: 28px; } }
 .request-record {
   background: white; border: 1px solid var(--line); border-radius: 15px;
