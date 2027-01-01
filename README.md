@@ -215,6 +215,11 @@ The live homepage is reachable at [https://request-ops-flame.vercel.app/](https:
 
 **Walkthrough video:** [Watch the ServOps demo on Loom](https://www.loom.com/share/709a5593f03842a49061629874089d2b).
 
+| Reviewer staff sign-in | Details |
+| --- | --- |
+| Email | `amancodez24@gmail.com` |
+| Password | `DemoUser@01` |
+
 ## Known limitations
 
 - There is no PostgreSQL RLS or bot challenge. The application server remains the staff-authorization boundary. A shared global rate-limit bucket is restrictive until a trusted ingress IP header is configured.
