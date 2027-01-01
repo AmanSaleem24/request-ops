@@ -109,11 +109,11 @@ Initial data is rendered server-side after authorization, while interactive cont
 
 I designed the architecture and directed the project. I used OpenAI Codex to create design concepts, then selected and amended the designs. Codex implemented the application and assisted with refactoring, debugging, tests, UI iteration, and documentation while I tracked progress and made decisions. This was AI-assisted work; I did not write every line myself.
 
-The repository and tests show the resulting implementation and checks. They do not independently establish my time spent, a line-by-line personal review, or the production environment configuration. I still need to add the walkthrough recording and confirm any further production checks I report.
+The repository and tests show the resulting implementation and checks. They do not independently establish my time spent, a line-by-line personal review, or the production environment configuration. The walkthrough recording is linked in README.md; any further production checks I report still need confirmation.
 
 ## Time spent
 
-**Total development time: 8 hours.**
+**Total development time: 9 hours.**
 
 ## What I would improve next
 

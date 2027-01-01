@@ -213,7 +213,7 @@ The live homepage is reachable at [https://request-ops-flame.vercel.app/](https:
 
 ## Demo
 
-**3–5 minute walkthrough: [LINK TO BE ADDED].** Suggested path: public form → saved request ID → staff sign-in → queue and detail → provider assignment → status change → activity timeline; point out where validation and staff authorization run.
+**Walkthrough video:** [Watch the ServOps demo on Loom](https://www.loom.com/share/709a5593f03842a49061629874089d2b).
 
 ## Known limitations
 
