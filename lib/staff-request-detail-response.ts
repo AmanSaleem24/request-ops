@@ -10,9 +10,10 @@ export async function staffRequestDetailResponse(
   id: string,
   getStaff: () => Promise<StaffProfile>,
   findRequest: (id: string) => Promise<RequestDetailRecord | null>,
+  findDuplicates?: (source: RequestDetailRecord) => Promise<{ count: number; ids: string[]; windowHours: number }>,
 ): Promise<Response> {
   try {
-    const result = await getProtectedRequestDetail(id, getStaff, findRequest);
+    const result = await getProtectedRequestDetail(id, getStaff, findRequest, findDuplicates);
     if (result.kind === "ok") return Response.json(result.detail, { headers });
     const invalid = result.kind === "invalid";
     return Response.json(

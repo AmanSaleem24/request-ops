@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Language, ServiceType } from "../generated/prisma/enums.ts";
-import { handlePublicRequest } from "../lib/public-request-handler.ts";
+import { handlePublicRequest as handleProductionRequest } from "../lib/public-request-handler.ts";
 import { todayInIndia } from "../lib/request-validation.ts";
+
+const handleTestRequest = (request: Request, save: Parameters<typeof handleProductionRequest>[1]) => handleProductionRequest(request, save, async () => ({ allowed: true, retryAfter: 600 }));
 
 const validBody = {
   name: "Asha Mehta",
@@ -23,7 +25,7 @@ function jsonRequest(body: unknown): Request {
 }
 
 test("returns 201 and the ID for a valid anonymous submission", async () => {
-  const response = await handlePublicRequest(
+  const response = await handleTestRequest(
     jsonRequest(validBody),
     async (data) => {
       assert.equal(data.phone, "9876543210");
@@ -42,12 +44,12 @@ test("rejects malformed JSON and unknown privileged fields before saving", async
     saves += 1;
     return "unexpected";
   };
-  const malformed = await handlePublicRequest(jsonRequest("{broken"), save);
-  const tampered = await handlePublicRequest(
+  const malformed = await handleTestRequest(jsonRequest("{broken"), save);
+  const tampered = await handleTestRequest(
     jsonRequest({ ...validBody, status: "CLOSED" }),
     save,
   );
-  const forgedActor = await handlePublicRequest(
+  const forgedActor = await handleTestRequest(
     jsonRequest({ ...validBody, changedById: "forged" }),
     save,
   );
@@ -62,7 +64,7 @@ test("rejects malformed JSON and unknown privileged fields before saving", async
 
 test("public submission rejects oversized JSON before saving", async () => {
   let saves = 0;
-  const response = await handlePublicRequest(
+  const response = await handleTestRequest(
     jsonRequest({ ...validBody, notes: "x".repeat(17_000) }),
     async () => { saves++; return "unexpected"; },
   );
@@ -71,7 +73,7 @@ test("public submission rejects oversized JSON before saving", async () => {
 });
 
 test("returns a field error for invalid input", async () => {
-  const response = await handlePublicRequest(
+  const response = await handleTestRequest(
     jsonRequest({ ...validBody, phone: "123" }),
     async () => "unexpected",
   );
@@ -87,14 +89,14 @@ test("returns 415 for a non-JSON request", async () => {
     headers: { "Content-Type": "text/plain" },
     body: "hello",
   });
-  const response = await handlePublicRequest(request, async () => "unexpected");
+  const response = await handleTestRequest(request, async () => "unexpected");
   assert.equal(response.status, 415);
   assert.equal((await response.json()).error.code, "UNSUPPORTED_MEDIA_TYPE");
 });
 
 test("returns a retryable JSON error when saving fails", async (context) => {
   context.mock.method(console, "error", () => {});
-  const response = await handlePublicRequest(
+  const response = await handleTestRequest(
     jsonRequest(validBody),
     async () => {
       throw new Error("database unavailable");

@@ -3,13 +3,16 @@ import {
   type PublicRequestData,
 } from "./request-validation.ts";
 import { readJsonBody } from "./request-security.ts";
+import type { RateLimitDecision } from "./public-rate-limit.ts";
 
 type ErrorCode =
   | "UNSUPPORTED_MEDIA_TYPE"
   | "INVALID_JSON"
   | "BODY_TOO_LARGE"
   | "VALIDATION_ERROR"
-  | "SAVE_FAILED";
+  | "SAVE_FAILED"
+  | "RATE_LIMITED"
+  | "RATE_LIMIT_UNAVAILABLE";
 type SaveRequest = (data: PublicRequestData) => Promise<string>;
 
 function errorResponse(
@@ -27,6 +30,7 @@ function errorResponse(
 export async function handlePublicRequest(
   request: Request,
   save: SaveRequest,
+  rateLimit: (request: Request) => Promise<RateLimitDecision>,
 ): Promise<Response> {
   const contentType = request.headers
     .get("content-type")
@@ -69,6 +73,17 @@ export async function handlePublicRequest(
     );
   }
 
+  let decision: RateLimitDecision;
+  try {
+    decision = await rateLimit(request);
+  } catch {
+    console.error("Public rate limit unavailable");
+    return errorResponse(503, "RATE_LIMIT_UNAVAILABLE", "Request submission is temporarily unavailable. Please try again shortly.");
+  }
+  if (!decision.allowed) {
+    return Response.json({ error: { code: "RATE_LIMITED", message: "Too many requests have been submitted. Please try again in a few minutes." } },
+      { status: 429, headers: { "Retry-After": String(decision.retryAfter), "Cache-Control": "no-store" } });
+  }
   try {
     const requestId = await save(parsed.data);
     return Response.json({ requestId }, { status: 201 });

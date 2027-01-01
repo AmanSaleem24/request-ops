@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { alternativeProviders } from "@/lib/eligible-providers";
+import { alternativeProviders, recommendationReason } from "@/lib/eligible-providers";
 import type { ProviderOption } from "@/lib/eligible-providers";
 import styles from "@/components/prototype.module.css";
 
@@ -9,6 +9,9 @@ type Props = {
   requestId: string;
   currentProviderId: string | null;
   serviceType: string;
+  city: string;
+  area: string;
+  language: string;
   closed: boolean;
   providers: ProviderOption[];
   onRefresh: () => Promise<void>;
@@ -19,7 +22,7 @@ function label(value: string): string {
   return value.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export default function AssignmentForm({ requestId, currentProviderId, serviceType, closed, providers, onRefresh }: Props) {
+export default function AssignmentForm({ requestId, currentProviderId, serviceType, city, area, language, closed, providers, onRefresh }: Props) {
   const [providerId, setProviderId] = useState("");
   const [pending, setPending] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -72,7 +75,7 @@ export default function AssignmentForm({ requestId, currentProviderId, serviceTy
     {showForm && <form className={styles["assignment-form"]} onSubmit={submit} noValidate aria-busy={pending}>
       <label htmlFor="provider-choice" className={styles["assignment-label"]}>{currentProviderId ? "Replacement provider" : "Select a provider"}</label>
       <div className={styles["assignment-row"]}>
-        <select id="provider-choice" value={providerId} onChange={event => { setProviderId(event.target.value); setMessage(null); }} disabled={pending} required aria-invalid={validationError || undefined} aria-describedby={validationError ? "provider-error" : undefined}><option value="">{`Choose a ${label(serviceType).toLowerCase()} provider`}</option>{choices.map(provider => <option key={provider.id} value={provider.id}>{provider.name} · {provider.area}, {provider.city} · {label(provider.language)}</option>)}</select>
+        <select id="provider-choice" value={providerId} onChange={event => { setProviderId(event.target.value); setMessage(null); }} disabled={pending} required aria-invalid={validationError || undefined} aria-describedby={validationError ? "provider-error" : undefined}><option value="">{`Choose a ${label(serviceType).toLowerCase()} provider`}</option>{choices.map(provider => <option key={provider.id} value={provider.id}>{provider.name} · {label(serviceType)} · {provider.area}, {provider.city} · {label(provider.language)} · {recommendationReason(provider, { city, area, language })}</option>)}</select>
         <button type="submit" disabled={pending} className={`${styles.button} ${styles.primary} ${styles["assignment-submit"]}`}>{pending ? "Saving…" : currentProviderId ? "Save provider" : "Assign provider"}</button>
       </div>
     </form>}

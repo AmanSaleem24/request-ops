@@ -6,7 +6,34 @@ This document records the reasoning behind the implemented take-home scope. Setu
 
 I designed the architecture around one public write path and one staff-only operations path, then developed the core in increments: relational schema and seed data, public intake, Clerk-backed staff access and listing, request detail and mutations, database permissions and concurrency tests, then UI refinement. The Git history follows those stages. This kept each workflow reviewable while the authorization and audit rules became more specific.
 
-The assignment prioritizes a working core over optional breadth. The implementation covers submission, staff review, assignment, the four-state workflow, and audit visibility. Optional reporting and export features were left for later work.
+The implementation covers submission, staff review, assignment, the four-state workflow, audit visibility, and the five requested stretch features.
+
+## Stretch feature decisions
+
+| Feature | Decision | Trade-off or limit |
+| --- | --- | --- |
+| Status dashboard | Run a protected SQL `GROUP BY` and fill missing statuses with zero | Counts reflect persisted data on each render; loading and errors use the existing staff boundaries |
+| Public rate limit | Atomically increment PostgreSQL fixed-window buckets with `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`; default to five valid submissions per ten minutes | Shared across instances without a new service. A fixed-window boundary can allow a brief burst; buckets need administrator pruning |
+| Duplicate warning | Query by normalized phone, service, and creation time using a composite index; show staff a count and up to 20 protected links | A 24-hour window on either side of the viewed request preserves historical context. Repeats are never rejected or merged; non-normalized legacy phones may be missed |
+| Provider suggestions | Rank existing active, service-matching providers by area, city, preferred language, then name and ID | Location remains a preference under existing rules. Staff confirm assignments; the locked assignment transaction rechecks eligibility |
+| CSV export | Reuse the strict listing filters and stream 200-row keyset batches ordered by creation time and ID | Bounded memory and all matching pages, but no snapshot across a long download; a late database error leaves an incomplete file |
+
+| Security concern | Policy |
+| --- | --- |
+| Client identity | Trust an IP header only when the deployment explicitly configures one that its ingress overwrites. Accept one valid IP and store its HMAC digest using a server-only secret; arbitrary `X-Forwarded-For` is not trusted |
+| No trusted header | Use a conservative global bucket, which can temporarily limit unrelated callers |
+| Missing or ambiguous configured header | Fail closed with `503` before creating a request |
+| Storage failure | Fail closed with `503`; a valid attempt consumes quota before saving, even if that later save fails. Invalid bodies do not consume quota |
+| CSV security | Require staff, disable caching, quote and escape every cell, and prefix cells that could run spreadsheet formulas with an apostrophe |
+
+| Schema or permission change | Reason |
+| --- | --- |
+| `RateLimitBucket` table | Shared atomic counter; runtime role receives `SELECT`, `INSERT`, and `UPDATE` on this table only, with no delete or administrative rights |
+| Request phone/service/creation index | Supports recent duplicate lookups without scanning every request |
+| Provider language | Existing explicit `Provider.language` is sufficient; no new column or fabricated capability data |
+| Existing Neon runtime role | Its managed owner could grant table rights but could not rotate that login's password. Provisioning retains a previously checked role in this case; integration tests verified its configured login |
+
+Verification: 79 tests passed against the configured Neon database. A local HTTP check with a test-only trusted header returned five `201` responses and then a `429` with `Retry-After`; the database held five new requests and five creation events before fixture cleanup. This verifies the local rejection path, not a production proxy's header policy or deployed Clerk flows.
 
 ## Technology choices
 
@@ -44,7 +71,7 @@ The server applies these rules after locking the Request row. It updates `Reques
 
 ## Provider assignment design
 
-A provider must exist, be active, and offer the request's service. Assignments are permitted while the request is `NEW`, `CONTACTED`, or `MATCHED`, including a later reassignment. City and area matches appear first in the picker; they are preferences rather than eligibility requirements. Language is shown to staff but is not part of ranking.
+A provider must exist, be active, and offer the request's service. Assignments are permitted while the request is `NEW`, `CONTACTED`, or `MATCHED`, including a later reassignment. City and area matches appear first in the picker; they are preferences rather than eligibility requirements. Within each location tier, an explicitly matching preferred language ranks first; provider name and ID break ties.
 
 The API rejects assigning the provider already current for the request. Returning to an earlier provider after an intervening assignment is allowed and creates a new row. Append-only rows preserve who selected whom and when. Assignment does not advance Request status: selecting a provider and confirming that a request is matched are distinct operational judgments. A separate status action records the latter.
 
@@ -73,8 +100,8 @@ Initial data is rendered server-side after authorization, while interactive cont
 ## Trade-offs and limitations
 
 - The application server is the staff-authorization boundary; there is no PostgreSQL RLS or per-user database identity. The runtime role limits damage but cannot distinguish individual staff users.
-- The public endpoint has validation and a byte cap, but no rate limiter, bot guard, or duplicate-request warning. It may need traffic controls before higher-volume use.
-- Area/city ordering is implemented, but language-aware provider ranking, a status-count dashboard, CSV export, and a calendar view are not. These were optional assignment goals.
+- The public endpoint has validation, a byte cap, and shared rate limiting, but no bot challenge. Per-client limiting requires a deployment-controlled IP header; without it, callers share one global bucket.
+- Area, city, and language ranking, status counts, staff-only duplicate warnings, and filtered CSV export are implemented. Calendar view remains outside the scope of the five requested stretch features.
 - Staff approval requires a trusted CLI and existing active Staff row. There is no in-product staff administration, monitoring dashboard, or automated database setup on deploy.
 - The `--webpack` production build flag addresses a development-environment Turbopack failure. PostgreSQL fixture tests need a migrated, isolated test database with administrator and restricted-role URLs; remote database latency can make them slower than unit tests.
 
@@ -90,4 +117,4 @@ The repository and tests show the resulting implementation and checks. They do n
 
 ## What I would improve next
 
-First, add rate limiting and abuse monitoring to the public endpoint. Next, automate migration/role provisioning and deployment checks without placing the administrator URL in the running app. After that, add operational visibility such as request counts, duplicate warnings, and export only where staff workflows demonstrate a need. Additional tests could cover deployed Clerk configuration and end-to-end staff access, which the repository's unit and PostgreSQL tests cannot verify on their own.
+First, verify the trusted IP header at the deployed ingress and add abuse monitoring or a bot challenge if traffic warrants it. Next, automate migration, role provisioning, and deployment checks without placing the administrator URL in the running app. A dedicated browser test could cover deployed Clerk configuration and the end-to-end staff workflow, which the repository's unit and PostgreSQL tests cannot verify on their own.

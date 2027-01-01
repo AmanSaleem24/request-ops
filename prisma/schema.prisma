@@ -55,6 +55,7 @@ model Request {
   @@index([serviceType])
   @@index([city, area])
   @@index([phone])
+  @@index([phone, serviceType, createdAt])
 }
 
 model Provider {
@@ -119,4 +120,12 @@ model StatusEvent {
 
   @@index([requestId, createdAt])
   @@index([changedById])
+}
+
+model RateLimitBucket {
+  key    String
+  window BigInt
+  count  Int @default(0)
+
+  @@id([key, window])
 }

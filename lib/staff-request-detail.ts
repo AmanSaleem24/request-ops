@@ -1,5 +1,6 @@
 import type { Prisma } from "../generated/prisma/client.ts";
 import type { StaffProfile } from "./staff-authorization.ts";
+import type { DuplicateSummary } from "./recent-duplicates.ts";
 
 // PostgreSQL UUIDs are the Request primary keys. Validate before Prisma sees the value.
 export function isRequestId(value: string): boolean {
@@ -80,7 +81,7 @@ export function serializeRequestDetail(row: RequestDetailRecord) {
   };
 }
 
-export type StaffRequestDetail = ReturnType<typeof serializeRequestDetail>;
+export type StaffRequestDetail = ReturnType<typeof serializeRequestDetail> & { duplicates?: DuplicateSummary };
 export type DetailResult =
   | { kind: "ok"; detail: StaffRequestDetail }
   | { kind: "invalid" }
@@ -90,10 +91,11 @@ export async function getProtectedRequestDetail(
   id: string,
   getStaff: () => Promise<StaffProfile>,
   findRequest: (id: string) => Promise<RequestDetailRecord | null>,
+  findDuplicates?: (source: RequestDetailRecord) => Promise<DuplicateSummary>,
 ): Promise<DetailResult> {
   await getStaff();
   if (!isRequestId(id)) return { kind: "invalid" };
   const row = await findRequest(id);
-  return row ? { kind: "ok", detail: serializeRequestDetail(row) } : { kind: "not-found" };
+  return row ? { kind: "ok", detail: { ...serializeRequestDetail(row), ...(findDuplicates ? { duplicates: await findDuplicates(row) } : {}) } } : { kind: "not-found" };
 }
 

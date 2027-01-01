@@ -65,7 +65,19 @@ async function main() {
          UNION ALL SELECT 1 FROM pg_database WHERE datdba = $1 LIMIT 1`, [row.oid],
       );
       if (ownership.rowCount) throw new Error("Existing runtime role owns database objects");
-      await client.query(`ALTER ROLE ${role} LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD ${quotedLiteral(password)}`);
+      await client.query("SAVEPOINT rotate_existing_role");
+      try {
+        await client.query(`ALTER ROLE ${role} LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD ${quotedLiteral(password)}`);
+        await client.query("RELEASE SAVEPOINT rotate_existing_role");
+      } catch (error) {
+        await client.query("ROLLBACK TO SAVEPOINT rotate_existing_role");
+        await client.query("RELEASE SAVEPOINT rotate_existing_role");
+        if (!(error && typeof error === "object" && "code" in error && error.code === "42501")) throw error;
+        // Some managed database owners can grant on their tables but cannot alter
+        // a pre-existing login. Its attributes were checked above; verify its
+        // configured password through the runtime connection after provisioning.
+        console.warn("Database owner cannot rotate the existing runtime role; retaining its current password.");
+      }
     } else {
       await client.query(`CREATE ROLE ${role} LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD ${quotedLiteral(password)}`);
     }
@@ -73,10 +85,10 @@ async function main() {
     // This application expects a dedicated database, so PUBLIC grants cannot
     // accidentally give the runtime role broader access to its tables.
     await client.query("REVOKE CREATE ON SCHEMA public FROM PUBLIC");
-    await client.query('REVOKE ALL ON TABLE "Request", "Provider", "Staff", "Assignment", "StatusEvent" FROM PUBLIC');
+    await client.query('REVOKE ALL ON TABLE "Request", "Provider", "Staff", "Assignment", "StatusEvent", "RateLimitBucket" FROM PUBLIC');
     await client.query(`REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ${role}`);
     // Table-level REVOKE does not clear historical column-level grants.
-    for (const table of ["Request", "Provider", "Staff", "Assignment", "StatusEvent"]) {
+    for (const table of ["Request", "Provider", "Staff", "Assignment", "StatusEvent", "RateLimitBucket"]) {
       const columns = await client.query<{ column_name: string }>(
         `SELECT column_name FROM information_schema.columns
          WHERE table_schema = 'public' AND table_name = $1`, [table],
@@ -95,6 +107,7 @@ async function main() {
     await client.query(`GRANT UPDATE ("status", "updatedAt") ON "Request" TO ${role}`);
     await client.query(`GRANT INSERT ("id", "requestId", "providerId", "assignedById", "assignedAt") ON "Assignment" TO ${role}`);
     await client.query(`GRANT INSERT ("id", "requestId", "fromStatus", "toStatus", "changedById", "createdAt") ON "StatusEvent" TO ${role}`);
+    await client.query(`GRANT SELECT, INSERT, UPDATE ON "RateLimitBucket" TO ${role}`);
     // FOR SHARE needs UPDATE privilege in PostgreSQL. This fixed, definer-owned
     // function takes the same row lock without granting Provider UPDATE to the app.
     await client.query(`CREATE OR REPLACE FUNCTION public.servops_lock_provider_for_assignment(provider_id uuid)
@@ -119,8 +132,10 @@ async function main() {
 }
 
 main()
-  .catch(() => {
-    console.error("Database role provisioning failed. Check administrator privileges and database setup.");
+  .catch((error: unknown) => {
+    const code = error && typeof error === "object" && "code" in error ? String(error.code) : "unknown";
+    const detail = error instanceof Error ? error.message.replaceAll(password, "[redacted]") : "unknown database error";
+    console.error(`Database role provisioning failed (${code}): ${detail}`);
     process.exitCode = 1;
   })
   .finally(async () => { await client.end(); });

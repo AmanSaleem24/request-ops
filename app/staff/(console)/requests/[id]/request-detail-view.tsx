@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { RequestStatus } from "@/generated/prisma/enums";
 import type { ProviderOption } from "@/lib/eligible-providers";
 import { preferFreshDetail } from "@/lib/prefer-fresh-detail";
@@ -63,7 +64,7 @@ function Detail({ detail, providers, onStatusChanged, onRefresh }: { detail: Sta
   const activities = buildRequestActivity(detail);
   return <>
     <section className={styles["request-record"]} aria-labelledby="request-heading"><div className={styles["record-heading"]}><div className={styles["record-identity"]}><span className={styles["record-avatar"]} aria-hidden="true">{detail.name.slice(0, 2).toUpperCase()}</span><div><p className={styles["record-reference"]}>REQUEST <span>·</span> <span className={styles["record-id"]}>{detail.id}</span></p><h1 id="request-heading">{detail.name}</h1></div></div><div className={styles["record-status"]}><StatusBadge status={detail.status} /><p>Received {instant(detail.createdAt)}</p></div></div>
-    <dl className={styles["record-facts"]}><Field term="Phone"><a href={`tel:${detail.phone}`}>{detail.phone}</a></Field><Field term="Service">{label(detail.serviceType)}</Field><Field term="Location">{detail.area}, {detail.city}</Field><Field term="Preferred date"><time dateTime={detail.preferredDate}>{dateOnly(detail.preferredDate)}</time></Field><Field term="Language">{label(detail.language)}</Field><Field term="Last updated"><time dateTime={detail.updatedAt}>{instant(detail.updatedAt)}</time></Field></dl><div className={styles["record-note"]}><span className={styles["record-note-icon"]} aria-hidden="true">▤</span><div><h2>Customer note</h2><p>{detail.notes || "None provided"}</p></div></div></section>
+    <dl className={styles["record-facts"]}><Field term="Phone"><a href={`tel:${detail.phone}`}>{detail.phone}</a></Field><Field term="Service">{label(detail.serviceType)}</Field><Field term="Location">{detail.area}, {detail.city}</Field><Field term="Preferred date"><time dateTime={detail.preferredDate}>{dateOnly(detail.preferredDate)}</time></Field><Field term="Language">{label(detail.language)}</Field><Field term="Last updated"><time dateTime={detail.updatedAt}>{instant(detail.updatedAt)}</time></Field></dl>{detail.duplicates && detail.duplicates.count > 0 && <aside className={styles["duplicate-warning"]} aria-label="Possible duplicate requests"><strong>Possible duplicate:</strong> {detail.duplicates.count} similar {detail.duplicates.count === 1 ? "request" : "requests"} submitted within {detail.duplicates.windowHours} hours of this request. <span>{detail.duplicates.ids.map((id, index) => <span key={id}>{index > 0 ? " · " : ""}<Link href={`/staff/requests/${id}`}>View request {index + 1}</Link></span>)}{detail.duplicates.count > detail.duplicates.ids.length ? ` · ${detail.duplicates.count - detail.duplicates.ids.length} more` : ""}</span></aside>}<div className={styles["record-note"]}><span className={styles["record-note-icon"]} aria-hidden="true">▤</span><div><h2>Customer note</h2><p>{detail.notes || "None provided"}</p></div></div></section>
     <div className={styles["detail-grid"]}>
       <section className={`${styles.panel} ${styles["manage-card"]}`} aria-labelledby="manage-heading">
         <header className={styles["manage-header"]}><h2 id="manage-heading">Manage request</h2><StatusBadge status={detail.status} /></header>
@@ -75,7 +76,7 @@ function Detail({ detail, providers, onStatusChanged, onRefresh }: { detail: Sta
               {!current.provider.isActive && <span className={styles["inactive-label"]}>Inactive</span>}
               <p>{label(current.provider.serviceType)} · {current.provider.area}, {current.provider.city} · {label(current.provider.language)} · <a href={`tel:${current.provider.phone}`}>{current.provider.phone}</a></p>
             </div> : <p className={styles["provider-empty"]}>No provider assigned</p>}
-            <AssignmentForm requestId={detail.id} currentProviderId={current?.provider.id ?? null} serviceType={detail.serviceType} closed={detail.status === "CLOSED"} providers={providers} onRefresh={onRefresh} />
+            <AssignmentForm requestId={detail.id} currentProviderId={current?.provider.id ?? null} serviceType={detail.serviceType} city={detail.city} area={detail.area} language={detail.language} closed={detail.status === "CLOSED"} providers={providers} onRefresh={onRefresh} />
           </div>
           <StatusControls requestId={detail.id} status={detail.status} hasProvider={Boolean(current)} onStatusChanged={onStatusChanged} onRefresh={onRefresh} />
         </div>

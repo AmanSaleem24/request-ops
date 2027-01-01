@@ -9,6 +9,7 @@ import { QueueRowsSkeleton } from "@/components/skeletons";
 import styles from "@/components/prototype.module.css";
 import type { StaffRequestPage, StaffRequestRow } from "@/lib/list-staff-requests";
 import { parseStaffRequestQuery, staffRequestHref, type StaffRequestQuery } from "@/lib/staff-request-query";
+import { csvExportHref } from "@/lib/staff-csv-export";
 
 const preferred = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const received = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
@@ -92,6 +93,7 @@ export default function StaffQueue({ initialQuery, initialPage }: { initialQuery
       <label><span className={styles["sr-only"]}>City</span><input name="city" type="search" maxLength={100} defaultValue={query.city ?? ""} placeholder="Any city" /></label>
       <label><span className={styles["sr-only"]}>Area</span><input name="area" type="search" maxLength={150} defaultValue={query.area ?? ""} placeholder="Any area" /></label>
       <button type="submit" className={`${styles.button} ${styles.primary}`}>Apply filters</button>
+      <a className={`${styles.button} ${styles.secondary}`} href={csvExportHref(query)}>Export CSV</a>
       {(query.serviceType || query.city || query.area || query.search) && (() => { const href = staffRequestHref({ ...query, serviceType: undefined, city: undefined, area: undefined, search: undefined }, 1); return <Link className={styles["text-link"]} href={href} onClick={event => follow(event, href)}>Clear</Link>; })()}
     </form>
     <div className={styles["queue-results"]} aria-busy={loading}>{loading ? <QueueRowsSkeleton /> : error ? <div className={styles.empty} role="alert"><h2>Unable to load requests</h2><p>{error}</p><button type="button" className={`${styles.button} ${styles.secondary}`} onClick={() => void load(new URL(window.location.href), false)}>Try again</button></div> : <><RequestTable requests={page.requests} filtered={filtered} /><nav className={styles.pagination} aria-label="Request pages"><span>Page {page.page} · Newest first</span><div>{page.page > 1 ? (() => { const href = staffRequestHref(query, page.page - 1); return <Link className={`${styles.button} ${styles.secondary}`} href={href} onClick={event => follow(event, href)}>‹ Previous</Link>; })() : <span className={`${styles.button} ${styles.disabled}`}>‹ Previous</span>}{page.hasNextPage ? (() => { const href = staffRequestHref(query, page.page + 1); return <Link className={`${styles.button} ${styles.secondary}`} href={href} onClick={event => follow(event, href)}>Next ›</Link>; })() : <span className={`${styles.button} ${styles.disabled}`}>Next ›</span>}</div></nav></>}</div>

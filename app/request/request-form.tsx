@@ -73,6 +73,10 @@ export default function RequestForm() {
       const result: ApiError & { requestId?: string } = await response.json();
 
       if (!response.ok) {
+        if (response.status === 429) {
+          setSubmitError("Too many requests have been submitted. Please try again in a few minutes.");
+          return;
+        }
         for (const field of formFields) {
           const message = result.error?.fields?.[field];
           if (message) setError(field, { type: "server", message });

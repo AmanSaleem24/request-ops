@@ -29,7 +29,7 @@ ServOps is a service request intake and operations console. Customers submit req
 
 ### Provider assignment and reassignment
 
-- Staff can assign an active provider whose service matches the request while its status is `NEW`, `CONTACTED`, or `MATCHED`. Area and city matches are shown first; location is a preference, not an eligibility rule.
+- Staff can assign an active provider whose service matches the request while its status is `NEW`, `CONTACTED`, or `MATCHED`. Location is a preference, not an eligibility rule. Staff confirm each choice.
 - Staff can change to another eligible provider. Re-selecting the current provider is rejected. Each successful choice adds an `Assignment` row, preserving earlier assignments.
 
 ### Request status workflow
@@ -46,6 +46,18 @@ ServOps is a service request intake and operations console. Customers submit req
 
 - Staff endpoints verify Clerk identity and staff approval on the server. Staff mutations require a same-origin browser source, strict JSON bodies, and a 1 KiB body limit; public submission has a 16 KiB limit.
 - The application uses a restricted PostgreSQL runtime role. Foreign keys, enum types, indexes, and SQL `CHECK` constraints complement application validation. PostgreSQL row-level security is **not** enabled; see [Security](#security) and [DECISIONS.md](DECISIONS.md#authentication-and-authorization).
+
+### Five stretch features
+
+| Feature | What staff or customers see | Server behavior |
+| --- | --- | --- |
+| Status dashboard | Four linked cards for `NEW`, `CONTACTED`, `MATCHED`, and `CLOSED` on `/staff` | Protected database aggregation; empty statuses display zero |
+| Public rate limiting | A friendly retry message that keeps form values | Default: five valid submissions per identity in ten minutes. Excess attempts return `429` and `Retry-After` without a request or audit event; store failure returns `503` |
+| Duplicate warning | A restrained notice on request detail with protected links to up to 20 related requests | Matches normalized phone, service, and a configurable window (24 hours by default); never rejects or merges requests |
+| Provider suggestions | Eligible choices ordered by same area, same city, preferred language, then name/ID, with a reason for each | Existing active-provider, service, status, and assignment checks still apply; no automatic assignment |
+| CSV export | **Export CSV** on the staff listing | Uses all applied status, service, city, area, and name/phone filters across pages; protected, streamed in 200-row batches, escaped, and guarded against spreadsheet formulas |
+
+CSV columns are request ID, customer name, phone, service, city, area, preferred date, preferred language, status, current provider, creation time, and update time.
 
 ## Tech stack
 
@@ -93,6 +105,9 @@ Fill the example values before running setup:
 | File | Variable | Purpose |
 | --- | --- | --- |
 | `.env` | `APP_DATABASE_URL` | Restricted application database login; **not** the owner URL |
+| Runtime environment | `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_SECONDS` | Optional positive integers; default `5` and `600` seconds |
+| Runtime environment | `RATE_LIMIT_TRUSTED_IP_HEADER`, `RATE_LIMIT_HASH_SECRET` | Optional trusted ingress IP header (`x-real-ip` or `x-vercel-forwarded-for`) and required server-only HMAC secret when that header is set |
+| Runtime environment | `DUPLICATE_WINDOW_HOURS` | Optional positive integer, default `24` (maximum `720`) |
 | `.env.admin` | `DATABASE_URL` | Owner/admin login for migrations, seed, role and staff provisioning; never a runtime/Vercel variable |
 | `.env.admin` | `SEED_STAFF_EMAIL`, `SEED_STAFF_PASSWORD` | Seeded staff row; the password is a legacy hash input and is **not** a Clerk login password |
 | `.env.local` | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk browser key and server secret respectively |
@@ -109,7 +124,28 @@ npm run db:provision-runtime
 npx prisma db seed
 ```
 
-Migrations create the tables and constraints. Role provisioning revokes broad `PUBLIC` table access, grants only required runtime permissions, and installs the provider-lock function. Run it again after migrations that alter database objects. The seed adds one Staff row, four providers, three sample requests, and initial status events without overwriting existing seed rows.
+| Setup step | Result |
+| --- | --- |
+| `npx prisma migrate deploy` | Creates the core schema, `RateLimitBucket`, and the composite Request index on phone, service, and creation time |
+| `npm run db:provision-runtime` | Revokes broad `PUBLIC` table access; grants the restricted role only required rights, including access to `RateLimitBucket`; installs the provider-lock function. Rerun after schema changes |
+| `npx prisma db seed` | Upserts one Staff row, four providers, three requests, and initial status events without overwriting existing seed rows |
+
+Provider already has an explicit `language` field, so suggestions require no provider-column migration. Some managed database owners cannot rotate an existing role password; provisioning retains a checked role in that case. Verify that `APP_DATABASE_URL` still connects.
+
+| Rate-limit deployment mode | Identity and result |
+| --- | --- |
+| Trusted proxy configured | The ingress **overwrites** `x-real-ip` or `x-vercel-forwarded-for`; set `RATE_LIMIT_TRUSTED_IP_HEADER` and a long, server-only `RATE_LIMIT_HASH_SECRET`. The app stores an HMAC of a single validated IP, never the raw address |
+| No trusted header configured | All callers share one conservative global bucket |
+| Configured header missing or ambiguous | Submission fails closed with `503`; do not forward client-supplied header values unchanged |
+
+The PostgreSQL rate-limit store needs no new paid service. Schedule administrator cleanup of old buckets. With the default ten-minute window, an example query is:
+
+```sql
+DELETE FROM "RateLimitBucket"
+WHERE "window" < floor(extract(epoch from now()) / 600)::bigint - 144;
+```
+
+Adjust the divisor if `RATE_LIMIT_WINDOW_SECONDS` changes.
 
 In Clerk, configure the application keys, enable the intended staff sign-in method, and create a user with a **verified primary email** matching an active `Staff.email`. The seeded email can be used for this match; other staff rows must be created through a trusted administrator process. Then link the Clerk identity:
 
@@ -143,7 +179,16 @@ npm run build                  # Prisma generate + Next.js production build with
 git diff --check
 ```
 
-For PostgreSQL integration tests, migrate a **dedicated test database** and provision its restricted runtime role first. Configure `.env.admin` and `.env` for that same test database. The integration suite exercises real role permissions, rollback, assignment/status history, and competing writes; it creates and removes fixture rows. Never point it at production. A manual end-to-end check should cover public submission, staff approval denial, provider assignment, each status step, and visible audit entries.
+Use an isolated Neon branch or dedicated test database for PostgreSQL integration tests. Migrate it and provision its restricted role first; point `.env.admin` and `.env` at that same database. The suite uses and removes its own fixture rows. Never point it at production.
+
+| Check | Verified result |
+| --- | --- |
+| `npm test` | 74 passed; 5 database tests skipped by design |
+| `RUN_DB_INTEGRATION=1 npm test` | 79 passed against the configured Neon database, including role permissions, concurrent rate-limit increments, duplicate matching, rollback, and competing writes |
+| Local `curl` check of `POST /api/requests` | Five valid submissions returned `201`; the sixth returned `429` with `RATE_LIMITED` and a valid `Retry-After` header |
+| Database check after `curl` | Exactly five `NEW` requests and five initial status events; test-owned rows and rate-limit bucket were removed afterward |
+
+The `curl` check used a test-only trusted IP header. It does not establish that a deployed ingress overwrites client-supplied headers. A manual deployed check should cover that header policy, approved and denied staff access, dashboard counts, duplicate links, provider ordering, filtered CSV, assignment, status changes, and the activity timeline.
 
 ## Security
 
@@ -157,7 +202,14 @@ This is **server-side authorization plus least-privilege database access, not Po
 
 The live homepage is reachable at [https://request-ops-flame.vercel.app/](https://request-ops-flame.vercel.app/). The deployed environment variables and a production staff workflow have not been verified for this documentation.
 
-For a production deployment, use an isolated PostgreSQL database or Neon branch. In a trusted setup environment, run migrations and role provisioning with `DATABASE_URL` and `APP_DATABASE_URL`; seed only if demo data is desired, then provision each approved Clerk user. Import the repository into Vercel as a Next.js project, use the repository build command (`npm run build`), and set only `APP_DATABASE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/staff/sign-in` for the running app. Do **not** put `DATABASE_URL` or seed credentials into Vercel runtime variables. Configure Clerk for the deployed domain and test public submission plus approved and denied staff access after deployment. The database provider must support role creation, explicit grants, and the `SECURITY DEFINER` function used by provisioning.
+| Deployment step | Requirement |
+| --- | --- |
+| Database setup | Use an isolated PostgreSQL database or Neon branch. Run migrations and role provisioning in a trusted environment with `DATABASE_URL` and `APP_DATABASE_URL`; seed only if demo data is wanted |
+| Staff setup | Provision each approved Clerk user and configure Clerk for the deployed domain |
+| Application runtime | Use `npm run build`. Set `APP_DATABASE_URL`, Clerk keys and sign-in URL, rate-limit policy, trusted IP header, and server-only hash secret |
+| Secret boundary | Keep `DATABASE_URL`, seed credentials, and the hash secret out of browser variables; never put the administrator URL in the running app |
+| Database capability | The provider must support role creation, explicit grants, and the provisioning script's `SECURITY DEFINER` function |
+| Final check | Test public submission and approved and denied staff access on the deployed domain |
 
 ## Demo
 
@@ -165,6 +217,7 @@ For a production deployment, use an isolated PostgreSQL database or Neon branch.
 
 ## Known limitations
 
-- There is no PostgreSQL RLS or public submission rate limiter/bot guard. The application server remains the staff-authorization boundary.
-- Provider choices are prioritized by area/city, but language is displayed rather than used for ranking. Duplicate-request warnings, a status-count dashboard, CSV export, and calendar view are not implemented.
+- There is no PostgreSQL RLS or bot challenge. The application server remains the staff-authorization boundary. A shared global rate-limit bucket is restrictive until a trusted ingress IP header is configured.
+- Duplicate matching uses the normalized phones stored by the application; legacy rows with other phone formats will not match. The warning lists at most 20 related requests, while its count includes all matches. Provider language is a single explicit capability, and the ranking is advisory. Calendar view is not implemented.
+- CSV streaming keeps memory bounded by 200-row batches. If a database failure occurs after the download starts, the client may receive an incomplete file; retry the export.
 - Staff approval is an administrator CLI workflow, not a self-service console feature. Production monitoring and automated provisioning/deployment are not included.

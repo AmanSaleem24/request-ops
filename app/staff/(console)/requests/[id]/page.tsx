@@ -8,6 +8,7 @@ import { getProtectedEligibleProviders, type ProviderOption } from "@/lib/eligib
 import { requireStaff } from "@/lib/require-staff";
 import { StaffAuthorizationError } from "@/lib/staff-authorization";
 import { getProtectedRequestDetail } from "@/lib/staff-request-detail";
+import { findRecentDuplicates } from "@/lib/find-recent-duplicates";
 import RequestDetailView from "./request-detail-view";
 import { DetailContentSkeleton } from "@/components/skeletons";
 import styles from "@/components/prototype.module.css";
@@ -19,7 +20,7 @@ async function RequestContent({ params }: { params: Promise<{ id: string }> }) {
   let providers: ProviderOption[] = [];
   try {
     const { id } = await params;
-    result = await getProtectedRequestDetail(id, requireStaff, findStaffRequest);
+    result = await getProtectedRequestDetail(id, requireStaff, findStaffRequest, findRecentDuplicates);
     if (result.kind === "ok" && result.detail.status !== "CLOSED") {
       providers = await getProtectedEligibleProviders(
         result.detail,

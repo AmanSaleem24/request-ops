@@ -83,6 +83,18 @@
 .queue-hero h1 { margin-bottom: 10px; }
 .queue-hero p:last-child { color: #d5e3d8; font-size: .98rem; line-height: 1.5; }
 .queue-panel, .panel { background: white; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 2px 4px #243a2510; }
+.status-dashboard { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+.status-card { display: flex; flex-direction: column; min-width: 0; padding: 17px 19px; background: white; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); text-decoration: none; box-shadow: 0 2px 4px #243a2510; }
+.status-card:hover, .status-card:focus-visible { border-color: var(--green); box-shadow: 0 4px 14px #243a2520; }
+.status-card-label { display: flex; align-items: center; gap: 8px; font-size: .84rem; font-weight: 650; color: var(--muted); }
+.status-card-label i { width: 9px; height: 9px; border-radius: 50%; background: #80aa6d; }
+.status-card-label i[data-status="CONTACTED"] { background: #cf9b49; }
+.status-card-label i[data-status="MATCHED"] { background: #46898c; }
+.status-card-label i[data-status="CLOSED"] { background: #8d9290; }
+.status-card strong { margin: 10px 0 5px; font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.1; overflow-wrap: anywhere; }
+.status-card-link { margin-top: auto; font-size: .78rem; color: var(--green); font-weight: 650; }
+.duplicate-warning { margin: 0 28px 15px; padding: 11px 14px; border: 1px solid #e2d6ae; border-radius: 8px; background: #fffaf0; color: #64552d; font-size: .84rem; line-height: 1.5; }
+.duplicate-warning a { color: #415d32; font-weight: 650; }
 .queue-tabs { display: flex; gap: 23px; padding: 0 20px; overflow-x: auto; border-bottom: 1px solid var(--line); }
 .queue-tab { display: flex; align-items: center; gap: 7px; padding: 15px 1px 13px; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 650; font-size: .87rem; white-space: nowrap; }
 .queue-tab:hover, .queue-tab.selected { color: var(--green); border-color: var(--green); }
@@ -132,6 +144,8 @@
 .detail-back-link { display: none; }
 .workspace:has(.detail-page), .workspace:has([aria-label="Loading request details"]) { background-color: #f8f9f5; }
 @media (min-width: 761px) { .workspace:has(.detail-page) .workspace-main, .workspace:has([aria-label="Loading request details"]) .workspace-main { padding-top: 28px; } }
+@media (max-width: 760px) { .status-dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .status-dashboard { gap: 8px; } .status-card { padding: 13px; } }
 .request-record {
   background: white; border: 1px solid var(--line); border-radius: 15px;
   margin-bottom: 24px; box-shadow: 0 2px 4px #243a2510;
