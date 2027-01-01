@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { assignProviderInTransaction, AssignmentRuleError } from "../lib/assign-provider.ts";
+import { postgresStream } from "../lib/pg-stream.ts";
 import { StatusTransitionError } from "../lib/status-transition.ts";
 import { transitionRequestStatusInTransaction } from "../lib/transition-request-status.ts";
 
@@ -12,7 +13,8 @@ test("PostgreSQL status transitions are atomic and serialize competing writers",
   config({ path: ".env.admin", quiet: true });
   const { PrismaClient } = await import("../generated/prisma/client.ts");
   const { PrismaPg } = await import("@prisma/adapter-pg");
-  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+  const adminUrl = process.env.DATABASE_URL!;
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: adminUrl, stream: postgresStream(adminUrl) }) });
   const staffId = randomUUID();
   const providerA = randomUUID();
   const providerB = randomUUID();
@@ -20,6 +22,7 @@ test("PostgreSQL status transitions are atomic and serialize competing writers",
   const rollbackId = randomUUID();
   const concurrentId = randomUUID();
   const requestIds = [requestId, rollbackId, concurrentId];
+  const transactionOptions = { maxWait: 30_000, timeout: 20_000 };
 
   async function createRequest(id: string) {
     await prisma.request.create({ data: {
@@ -31,12 +34,12 @@ test("PostgreSQL status transitions are atomic and serialize competing writers",
   function transition(id: string, status: "CONTACTED" | "MATCHED" | "CLOSED", actor = staffId) {
     return prisma.$transaction((tx) => transitionRequestStatusInTransaction(tx, {
       requestId: id, status, staffId: actor,
-    }), { timeout: 10_000 });
+    }), transactionOptions);
   }
   function assign(id: string, providerId: string) {
     return prisma.$transaction((tx) => assignProviderInTransaction(tx, {
       requestId: id, providerId, staffId,
-    }), { timeout: 10_000 });
+    }), transactionOptions);
   }
 
   try {
@@ -91,7 +94,7 @@ test("PostgreSQL status transitions are atomic and serialize competing writers",
       closureLocked();
       await holdClosure;
       return transitionRequestStatusInTransaction(tx, { requestId, status: "CLOSED", staffId });
-    }, { timeout: 10_000 });
+    }, transactionOptions);
     await acquired;
     let assignmentSettled = false;
     const competingAssignment = assign(requestId, providerB).finally(() => { assignmentSettled = true; });

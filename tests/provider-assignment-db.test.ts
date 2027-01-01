@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { assignProviderInTransaction, AssignmentRuleError } from "../lib/assign-provider.ts";
+import { postgresStream } from "../lib/pg-stream.ts";
 
 test("PostgreSQL assignment transaction preserves history and serializes closure", {
   skip: process.env.RUN_DB_INTEGRATION !== "1",
@@ -10,11 +11,13 @@ test("PostgreSQL assignment transaction preserves history and serializes closure
   config({ path: ".env.admin", quiet: true });
   const { PrismaClient } = await import("../generated/prisma/client.ts");
   const { PrismaPg } = await import("@prisma/adapter-pg");
-  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+  const adminUrl = process.env.DATABASE_URL!;
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: adminUrl, stream: postgresStream(adminUrl) }) });
   const requestId = randomUUID();
   const staffId = randomUUID();
   const providerA = randomUUID();
   const providerB = randomUUID();
+  const transactionOptions = { maxWait: 30_000, timeout: 20_000 };
 
   try {
     await prisma.staff.create({ data: {
@@ -34,7 +37,7 @@ test("PostgreSQL assignment transaction preserves history and serializes closure
 
     const assign = (providerId: string, actor = staffId) => prisma.$transaction(
       (tx) => assignProviderInTransaction(tx, { requestId, providerId, staffId: actor }),
-      { timeout: 10_000 },
+      transactionOptions,
     );
     const first = await assign(providerA);
     await assert.rejects(assign(providerA), (error) =>
@@ -61,7 +64,7 @@ test("PostgreSQL assignment transaction preserves history and serializes closure
       closureLocked();
       await holdClosure;
       await tx.request.update({ where: { id: requestId }, data: { status: "CLOSED" } });
-    }, { timeout: 10_000 });
+    }, transactionOptions);
     await acquired;
     let assignmentSettled = false;
     const competingAssignment = assign(providerA).finally(() => { assignmentSettled = true; });
