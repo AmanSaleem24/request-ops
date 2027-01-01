@@ -1,0 +1,63 @@
+.page { min-height: 100vh; min-height: 100dvh; background: #fbfaf6; }
+.publicLink { display: inline-flex; align-items: center; gap: 8px; color: var(--green); font-size: .94rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.publicLink:hover, .backLink:hover { color: #116140; }
+.publicLink span { font-size: 1.15rem; text-decoration: none; }
+.layout { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); }
+.story { position: relative; isolation: isolate; min-width: 0; min-height: 100vh; min-height: 100dvh; overflow: hidden; display: flex; flex-direction: column; padding: 23px clamp(32px, 5vw, 86px) 28px; color: #f7fbf3; background: radial-gradient(circle at 86% 80%, #19543e 0, transparent 38%), linear-gradient(145deg, #084632, #063d2e 72%); }
+.story::after { content: ""; position: absolute; z-index: -1; left: -17%; bottom: -145px; width: 80%; height: 230px; border-radius: 50%; background: #689b7280; transform: rotate(18deg); }
+.storyHeader { display: flex; align-items: center; justify-content: space-between; min-height: 50px; }
+.storyHeader > a:first-child { color: #fff; }
+.mobilePublicLink { display: none; }
+.storyContent { position: relative; z-index: 1; max-width: 470px; margin-top: clamp(60px, 8vh, 105px); }
+.accent { display: block; width: 50px; height: 6px; margin-bottom: 28px; border-radius: 999px; background: var(--lime); }
+.story .storyTitle { max-width: none; margin: 0; color: #fff; font-size: clamp(3rem, 4.2vw, 4.35rem); font-weight: 720; line-height: 1.05; letter-spacing: -.05em; }
+.story p { max-width: 33ch; margin-top: 24px; color: #d7e8dc; font-size: clamp(1.05rem, 1.3vw, 1.24rem); line-height: 1.55; }
+.illustration { position: relative; z-index: 1; display: block; width: min(100%, 440px); height: auto; margin: auto auto 0; filter: drop-shadow(0 22px 18px #02271d55); }
+.rightPanel { min-width: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #fbfaf6; }
+.rightHeader { min-height: 80px; display: flex; align-items: center; justify-content: flex-end; padding: 16px clamp(28px, 5vw, 76px); }
+.formPanel { flex: 1; min-width: 0; display: grid; place-items: center; padding: 32px clamp(28px, 6vw, 104px) 80px; }
+.formContent { width: min(100%, 440px); min-width: 0; }
+.eyebrow { margin: 0 0 13px; color: var(--green); font-size: .76rem; font-weight: 750; letter-spacing: .17em; }
+.formContent h1 { margin: 0 0 32px; color: #0d382a; font-size: clamp(2.45rem, 3.6vw, 3.65rem); font-weight: 720; line-height: 1.08; letter-spacing: -.05em; }
+.help { margin: 18px 0; color: var(--muted); line-height: 1.5; }
+.backRow { margin-top: 32px; padding-top: 24px; border-top: 1px solid #dce3d9; }
+.backLink { display: block; width: fit-content; color: var(--green); font-size: .94rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.errorNotice { margin-top: 12px; padding: 15px; border: 1px solid #ecc9c4; border-radius: 9px; background: #fff1f0; color: #8a2929; line-height: 1.45; }
+.errorNotice p { margin: 6px 0 14px; }
+.retryButton { min-height: 44px; padding: 9px 15px; border: 0; border-radius: 8px; background: var(--green); color: white; font-weight: 650; }
+.retryButton:hover { background: #173b2b; }
+.clerkRoot, .clerkCardBox, .clerkCard { width: 100% !important; max-width: none !important; box-shadow: none !important; overflow: visible !important; }
+.clerkCardBox, .clerkCard { margin: 0 !important; border: 0 !important; background: transparent !important; }
+.clerkCard { padding: 0 !important; }
+.clerkCardBox:global(.cl-signIn-start) .clerkHeader { display: none !important; }
+.clerkCardBox:global(.cl-signIn-password) .clerkHeader :global(.cl-headerTitle),
+.clerkCardBox:global(.cl-signIn-password) .clerkHeader :global(.cl-headerSubtitle) { display: none !important; }
+.clerkInput { min-height: 48px; font-size: 1rem !important; }
+.clerkInput[name="identifier"] { padding-left: 46px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none'%3E%3Crect x='2' y='4' width='16' height='12' rx='2' stroke='%23214838' stroke-width='1.7'/%3E%3Cpath d='m3 5 7 6 7-6' stroke='%23214838' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: 15px center !important; }
+.clerkInput[type="password"]::placeholder { color: transparent !important; }
+.clerkLabel { min-height: 22px; font-size: .94rem !important; font-weight: 650 !important; line-height: 1.5 !important; }
+.clerkButton { min-height: 50px; background: var(--green) !important; color: white !important; font-size: 1rem !important; font-weight: 700 !important; box-shadow: none !important; }
+.clerkButton:hover { background: #173b2b !important; }
+.clerkFooter { background: transparent !important; }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .story { min-height: 0; padding: 18px 24px 28px; }
+  .storyHeader { min-height: 42px; }
+  .storyHeader > a:first-child { font-size: 1.35rem; }
+  .mobilePublicLink { display: inline-flex; align-items: center; gap: 6px; color: #eef7e9; font-size: .84rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  .mobilePublicLink span { color: var(--lime); }
+  .storyContent { margin-top: 28px; }
+  .story::after, .illustration { display: none; }
+  .accent { width: 36px; height: 5px; margin-bottom: 16px; }
+  .story .storyTitle { font-size: clamp(2rem, 7vw, 2.65rem); }
+  .storyDescription { display: none; }
+  .rightPanel { min-height: 0; }
+  .rightHeader { display: none; }
+  .formPanel { display: block; padding: 36px 24px 64px; }
+  .formContent { width: min(100%, 480px); margin-inline: auto; }
+}
+@media (max-width: 390px) {
+  .story { padding-inline: 16px; }
+  .mobilePublicLink { font-size: .78rem; }
+  .formPanel { padding-inline: 20px; }
+}

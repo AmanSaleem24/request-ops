@@ -216,7 +216,7 @@
 .orbit-node { position: absolute; background: var(--lime); width: 10px; height: 10px; border-radius: 50%; left: 29px; bottom: 80px; box-shadow: 0 0 0 6px #cfe99424; }
 .art-card { width: 145px; height: 172px; position: absolute; top: 64px; left: 130px; background: #f2f7e9; border: 1px solid #f2faed; border-radius: 16px; padding: 21px; transform: rotate(-12deg); box-shadow: 0 13px 22px #10281e48; }
 .art-card-back { transform: rotate(12deg); left: 155px; top: 73px; background: #82ab76; border-color: #a1c997; }
-.art-check, .success-mark, .sign-in-icon { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 12px; background: var(--lime); color: #24432d; font-size: 1.36rem; font-weight: 700; }
+.art-check, .success-mark { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 12px; background: var(--lime); color: #24432d; font-size: 1.36rem; font-weight: 700; }
 .art-card i { height: 6px; width: 100%; background: #9fb1a3; border-radius: 9px; display: block; margin-top: 10px; }
 .art-card i:first-of-type { margin-top: 22px; width: 78%; background: #42624e; }
 .art-card i:last-of-type { width: 64%; }
@@ -224,7 +224,7 @@
   display: flex; flex-direction: column; justify-content: center;
   padding: clamp(20px, 3vw, 36px);
 }
-.intake-form h1, .sign-in-panel h1 { font-size: clamp(2rem, 4vw, 2.85rem); }
+.intake-form h1 { font-size: clamp(2rem, 4vw, 2.85rem); }
 .intro { color: var(--muted); margin: 9px 0 22px; line-height: 1.55; max-width: 52ch; }
 .intake-form fieldset { border: 0; margin: 0 0 20px; padding: 0; min-width: 0; }
 .intake-form fieldset legend { font-weight: 730; padding: 0; margin-bottom: 10px; }
@@ -247,10 +247,8 @@
 .intake-form .submit-request { min-height: 50px; padding: 11px 25px; font-size: 1rem; }
 .intake-form .submit-request:disabled { background: #486859; opacity: .75; cursor: wait; }
 .success { padding: 24px 0; }
-.success-mark, .sign-in-icon { margin-bottom: 16px; }
+.success-mark { margin-bottom: 16px; }
 .success .text-link { display: block; margin-top: 17px; }
-.sign-in-layout { flex: 1; display: grid; place-items: start center; padding: clamp(24px, 8vw, 100px) 0; }
-.sign-in-panel { width: min(100%, 440px); padding: 30px; }
 @media (max-width: 1030px) {
   .workspace { grid-template-columns: 176px minmax(0, 1fr); }
   .workspace-main { padding: 24px 22px 36px; }
@@ -358,12 +356,6 @@
   .timeline-details dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 @media (max-width: 550px) { .intake-form .submit-request { width: 100%; } }
-.sign-in-panel > .eyebrow { margin: 10px 0; }
-.sign-in-panel .back-link { margin: 19px 0 0; }
-.sign-in-panel :global(.cl-card) { box-shadow: none; border: 0; margin: 0; width: 100%; }
-.sign-in-panel :global(.cl-rootBox) { width: 100%; }
-.sign-in-panel :global(.cl-header) { display: none; }
-.sign-in-panel :global(.cl-footer) { background: transparent; }
 .header-actions { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .header-back-link { min-height: 34px; margin-right: clamp(12px, 5vw, 80px); padding: 5px 11px; font-size: .8rem; }
 .header-signout { display: none; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: white; padding: 7px 11px; color: var(--green); font-size: .78rem; font-weight: 700; white-space: nowrap; }
@@ -371,10 +363,6 @@
 @media (max-width: 760px) { .header-signout { display: inline-flex; align-items: center; } .header-account { display: none; } }
 @media (max-width: 760px) { .header-back-link { display: none; } .detail-back-link { display: inline-block; } }
 .error-actions { display: flex; flex-wrap: wrap; gap: 9px; }
-.sign-in-panel :global(.cl-cardBox) { width: 100%; box-shadow: none !important; border: 0 !important; background: transparent !important; }
-.sign-in-panel :global(.cl-card) { width: 100%; box-shadow: none !important; border: 0 !important; background: transparent !important; padding: 0 !important; }
-.sign-in-panel :global(.cl-formButtonPrimary) { background: var(--green); color: white; box-shadow: none; min-height: 42px; }
-.sign-in-panel :global(.cl-formButtonPrimary:hover) { background: #173b2b; }
 @media (max-width: 1030px) { .request-table .table-preferred { display: none; } }
 .clickable-row { position: relative; cursor: pointer; }
 .row-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
