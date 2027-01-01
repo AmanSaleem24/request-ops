@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { SignOutButton } from "@clerk/nextjs";
 import { Wordmark } from "./wordmark";
-import { StaffNav, StaffBreadcrumb, StaffDetailBackLink } from "./staff-location";
+import { StaffWorkspaceShell } from "./staff-workspace-shell";
 import styles from "./prototype.module.css";
 
 export function StatusBadge({ status }: { status: string }) {
@@ -11,16 +10,7 @@ export function StatusBadge({ status }: { status: string }) {
 }
 
 export function StaffWorkspace({ email, children }: { email: string; children: ReactNode }) {
-  const initials = email.slice(0, 2).toUpperCase();
-  return <div className={styles.workspace}>
-    <aside className={styles.sidebar} aria-label="Staff navigation">
-      <Wordmark href="/staff" />
-      <p className={styles["nav-caption"]}>WORKSPACE</p>
-      <StaffNav />
-      <div className={styles["sidebar-footer"]}><div className={styles["staff-profile"]}><span className={styles["staff-avatar"]} aria-hidden="true">{initials}</span><span className={styles["profile-copy"]}>{email}<small>Staff account</small></span></div><SignOutButton redirectUrl="/staff/sign-in"><button type="button" className={styles["sidebar-signout"]}>Sign out</button></SignOutButton></div>
-    </aside>
-    <div className={styles["workspace-body"]}><header className={styles["workspace-header"]}><StaffBreadcrumb /><div className={styles["header-actions"]}><StaffDetailBackLink /><span className={styles["header-account"]}>{email}</span><SignOutButton redirectUrl="/staff/sign-in"><button type="button" className={styles["header-signout"]}>Sign out</button></SignOutButton></div></header><main id="main" className={styles["workspace-main"]}>{children}</main></div>
-  </div>;
+  return <StaffWorkspaceShell email={email}>{children}</StaffWorkspaceShell>;
 }
 
 // Used by protected error and not-found boundaries outside the workspace shell.

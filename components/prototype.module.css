@@ -27,15 +27,36 @@
 .brand-mark i { width: 3px; height: 12px; background: currentColor; border-radius: 2px; transform: rotate(33deg); }
 .brand-mark i:nth-child(2) { height: 18px; }
 .brand-mark i:nth-child(3) { height: 12px; }
-.workspace { width: 100%; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 218px minmax(0, 1fr); background-color: var(--paper); background-image: var(--ambient-staff); background-repeat: no-repeat; }
-.sidebar { background: var(--forest); color: #f0f6f0; display: flex; flex-direction: column; padding: 26px 16px 17px; position: sticky; top: 0; height: 100dvh; }
-.sidebar > .brand { margin: 0 10px 47px; }
-.nav-caption { color: #a3b7aa; margin: 0 12px 11px; font-size: .68rem; letter-spacing: .13em; font-weight: 750; }
+.workspace { --sidebar-expanded-width: 218px; width: 100%; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: var(--sidebar-expanded-width) minmax(0, 1fr); background-color: var(--paper); background-image: var(--ambient-staff); background-repeat: no-repeat; }
+.workspace-body { min-width: 0; }
+.sidebar { background: var(--forest); color: #f0f6f0; display: flex; flex-direction: column; padding: 26px 16px 17px; position: sticky; top: 0; height: 100dvh; min-width: 0; }
+.sidebar-top { margin-bottom: 31px; }
+.sidebar-top .brand { margin-left: 10px; }
+.sidebar-nav-heading { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-bottom: 11px; }
+.sidebar-toggle { width: 32px; height: 32px; display: inline-grid; place-items: center; flex: 0 0 auto; border: 0; border-radius: 7px; color: #a4bdad; background: transparent; cursor: pointer; }
+.sidebar-toggle:hover, .sidebar-toggle:focus-visible { background: #ffffff0c; color: #e9fbdc; }
+.sidebar-toggle:focus-visible { outline-color: var(--lime); }
+.sidebar-resize { position: absolute; z-index: 2; top: 0; bottom: 0; right: -6px; width: 12px; cursor: col-resize; touch-action: none; user-select: none; }
+.sidebar-resize::after { content: ""; position: absolute; top: 12px; bottom: 12px; left: 5px; width: 2px; border-radius: 2px; background: transparent; }
+.sidebar-resize:hover::after, .sidebar-resize:focus-visible::after { background: var(--lime); }
+.sidebar-resize:focus-visible { outline: 2px solid var(--lime); outline-offset: -3px; }
+.nav-caption { color: #a3b7aa; margin: 0 12px; font-size: .68rem; letter-spacing: .13em; font-weight: 750; }
 .sidebar nav { display: grid; gap: 5px; }
-.sidebar nav a { display: flex; align-items: center; gap: 12px; border-radius: 8px; min-height: 43px; padding: 8px 12px; font-weight: 600; color: #c3d3c7; }
-.sidebar nav a span { display: inline-grid; place-items: center; width: 18px; font-size: 1.2rem; }
+.sidebar nav a { display: flex; align-items: center; gap: 9px; border-radius: 8px; min-height: 43px; padding: 8px 10px; font-size: .88rem; font-weight: 600; color: #c3d3c7; }
+.sidebar nav a .nav-icon { display: inline-grid; place-items: center; width: 18px; flex: 0 0 18px; font-size: 1.2rem; }
 .sidebar nav a:hover, .sidebar nav .nav-current { background: #284538; color: #e9fbdc; }
-.sidebar nav .nav-current span { color: var(--lime); }
+.sidebar nav .nav-current .nav-icon { color: var(--lime); }
+@media (min-width: 761px) {
+  .workspace-collapsed { grid-template-columns: 72px minmax(0, 1fr); }
+  .workspace-collapsed .sidebar { padding-inline: 10px; }
+  .workspace-collapsed .sidebar-top { text-align: center; margin-bottom: 31px; }
+  .workspace-collapsed .sidebar-top .brand { margin: 0; }
+  .workspace-collapsed .sidebar-nav-heading { justify-content: center; }
+  .workspace-collapsed .sidebar-top .brand > span:last-child, .workspace-collapsed .nav-caption, .workspace-collapsed .nav-label, .workspace-collapsed .staff-profile, .workspace-collapsed .sidebar-signout-label { display: none; }
+  .workspace-collapsed .sidebar nav a { justify-content: center; padding-inline: 0; }
+  .workspace-collapsed .sidebar-signout { display: grid; place-items: center; margin-inline: 0; width: 100%; text-align: center; }
+  .workspace-collapsed .sidebar-signout-icon { display: inline; }
+}
 .sidebar-footer { margin-top: auto; border-top: 1px solid #355044; padding-top: 14px; }
 .staff-profile { display: flex; align-items: center; gap: 10px; padding: 5px; font-size: .86rem; font-weight: 650; border-radius: 8px; }
 .staff-profile:hover { background: #284538; }
@@ -248,7 +269,7 @@
 .success-mark { margin-bottom: 16px; }
 .success .text-link { display: block; margin-top: 17px; }
 @media (max-width: 1030px) {
-  .workspace { grid-template-columns: 176px minmax(0, 1fr); }
+  .workspace { --sidebar-expanded-width: 176px; }
   .workspace-main { padding: 24px 22px 36px; }
   .workspace-header { padding-inline: 22px; }
   .filter-bar label, .filter-bar .search-field { max-width: none; }
@@ -262,8 +283,11 @@
 @media (max-width: 760px) {
   .workspace { display: block; }
   .sidebar { position: static; height: auto; padding: 10px 15px; display: flex; flex-wrap: wrap; flex-direction: row; align-items: center; justify-content: space-between; gap: 9px; }
-  .sidebar > .brand { margin: 0; font-size: 1.29rem; }
+  .sidebar-top { margin: 0; }
+  .sidebar-nav-heading { display: none; }
+  .sidebar-top .brand { margin: 0; font-size: 1.29rem; }
   .sidebar .brand-mark { width: 32px; height: 32px; }
+  .sidebar-toggle, .sidebar-resize { display: none; }
   .nav-caption, .sidebar-footer { display: none; }
   .sidebar nav { display: flex; }
   .sidebar nav a { min-height: 37px; font-size: .82rem; gap: 5px; padding: 6px 8px; }
@@ -306,7 +330,7 @@
   .record-note { margin: 0 18px 18px; padding: 12px 14px; }
 }
 @media (max-width: 365px) {
-  .sidebar nav a span { display: none; }
+  .sidebar nav a .nav-icon, .sidebar nav a .external-arrow { display: none; }
 }
 .external-arrow {
   position: relative; display: inline-block; width: 12px; height: 12px; flex: 0 0 auto; vertical-align: middle;
@@ -321,6 +345,7 @@
 .profile-copy { min-width: 0; overflow-wrap: anywhere; }
 .sidebar-signout { margin: 10px 5px 0; min-height: 38px; width: calc(100% - 10px); border: 1px solid #476454; border-radius: 8px; background: transparent; color: #e9fbdc; text-align: left; padding: 7px 12px; font-size: .83rem; font-weight: 650; }
 .sidebar-signout:hover { background: #284538; }
+.sidebar-signout-icon { display: none; font-size: 1.3rem; line-height: 1; }
 .header-account { font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; text-align: right; }
 @media (max-width: 760px) { .header-account { max-width: 50%; font-size: .7rem; } }
 .field-error { display: block; color: #a33232; font-size: .78rem; font-weight: 500; margin-top: 4px; }
